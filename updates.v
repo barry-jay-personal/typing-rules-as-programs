@@ -36,12 +36,15 @@ Fixpoint type_of (t : Combination) : Combination :=
               end
   end.
 
+(* src_type38 (2026-11-21): the plain-fork branch calls its argument [w]
+   (which is [rec]) on the children, so they are typed only when the fork is
+   not a tag; a tag's type is read from its name (Futamura probe 2). *)
 Definition type_of_body : Combination := Eval cbn -[get_tagged] in to_tree
   (star "rec" (star "t"
     (''triage[Val Lf,
               star "u" (Val Lf @@ (Ref "rec" @@ Ref "u")),
               star "u" (star "v"
-                (''triage[star "w" (Val Lf @@ (Ref "rec" @@ Ref "u") @@ (Ref "rec" @@ Ref "v")),
+                (''triage[star "w" (Val Lf @@ (Ref "w" @@ Ref "u") @@ (Ref "w" @@ Ref "v")),
                           star "p" (star "w" (Val Lf @@ (Val Lf @@ Val 'K) @@ (Val 'K @@ (op get_r @@ Ref "p")))),
                           Val ('K1 ('K1 ('K1 Lf)))]
                    @@ (op get_tagged @@ (Val Lf @@ Ref "u" @@ Ref "v")) @@ Ref "rec"))]

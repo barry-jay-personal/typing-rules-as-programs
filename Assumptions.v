@@ -1,6 +1,6 @@
-(** Print Assumptions on every Theorem of the paper. Each should report
-    "Closed under the global context". *)
-From BigStep Require Import tree typing soundness rows identifiers booleans functions updates data_types lists sums department self_typing plain_translation system_f divergence lists_rt glam queries_core queries_entries queries scott_arithmetic department_queries array_family gen_none paper_ontology fun_ontology none_salary logic_paper logic_typing generic_lambda function_recursion_paper size_queries generic_typings equality_queries dither_queries poly updates_paper salary_query_paper salary_lambda_paper patching_paper specialise_check numbers_paper function_types_paper array_poly matrices_rt numbers_rt typed_mu_rt optimisation_rt specialise_rt steps snapshots cites_data cites_queries cites_functions cites_optimisation paper_names BigStep.
+(** Print Assumptions on every Theorem of the paper, in the order of the paper.
+    Each should report "Closed under the global context". *)
+From BigStep Require Import tree paper_names soundness updates_paper typing self_typing plain_translation system_f divergence department poly typed_mu_rt size_queries equality_queries dither_queries salary_query_paper array_poly matrices_rt paper_ontology logic_typing fun_ontology salary_lambda_paper function_recursion_paper function_types_paper logic_paper fut16_hsound2 fut21_pe fut21_residual fut29_lwalk_power fut16_ontology fut16_opt fut15_spec fut18_general fut31_cogen_general.
 
 Print Assumptions BigStep.tree.eval_deterministic.
 Print Assumptions BigStep.paper_names.infer_application.
@@ -46,16 +46,9 @@ Print Assumptions BigStep.matrices_rt.infer_matrix_mult_application.
 Print Assumptions BigStep.matrices_rt.matrix_mult_refused.
 Print Assumptions BigStep.paper_names.paper_evaluation_preserves_typing.
 Print Assumptions BigStep.paper_ontology.paper_infer_self_typed.
-Print Assumptions BigStep.updates_paper.update_preserves_expression_typing.
-Print Assumptions BigStep.patching_paper.patch_commutes_with_evaluation.
-Print Assumptions BigStep.optimisation_rt.optimise_preserves_evaluation.
-Print Assumptions BigStep.optimisation_rt.optimise_typed.
-Print Assumptions BigStep.specialise_check.tester_agrees.
-Print Assumptions BigStep.specialise_rt.specialise_typed.
-Print Assumptions BigStep.size_queries.size_on_paper_expressions.
-Print Assumptions BigStep.fun_ontology.fun_ontology_sound.
 Print Assumptions BigStep.logic_typing.infer_lam.
 Print Assumptions BigStep.paper_names.function_declaration_sound.
+Print Assumptions BigStep.fun_ontology.fun_ontology_sound.
 Print Assumptions BigStep.salary_lambda_paper.salary_update_paid_at_least_57.
 Print Assumptions BigStep.function_recursion_paper.infer_fix_function_upd.
 Print Assumptions BigStep.function_types_paper.infer_minimisation_fn.
@@ -63,3 +56,17 @@ Print Assumptions BigStep.logic_typing.infer_contrapositive.
 Print Assumptions BigStep.logic_typing.derivation_evaluates.
 Print Assumptions BigStep.logic_paper.bot_not_derivable.
 Print Assumptions BigStep.logic_paper.atom_not_derivable.
+Print Assumptions BigStep.fut16_hsound2.opt_statrec_optimiser.
+Print Assumptions BigStep.fut21_pe.cpe_specialiser.
+Print Assumptions BigStep.fut21_residual.opt_statrec_all_sp3.
+Print Assumptions BigStep.fut21_pe.pe_specialiser.
+Print Assumptions BigStep.fut29_lwalk_power.opt_statrec_blockedS.
+Print Assumptions BigStep.fut21_pe.pe_typed.
+Print Assumptions BigStep.fut16_hsound2.opt_statrec_sound_optimiser.
+Print Assumptions BigStep.fut16_ontology.OptimiseL_app_inv.
+Print Assumptions BigStep.fut16_opt.optim_statrec_sound_optimiser.
+Print Assumptions BigStep.fut15_spec.typed_spec_correct.
+Print Assumptions BigStep.fut18_general.first_projection_general.
+Print Assumptions BigStep.fut18_general.second_projection_general.
+Print Assumptions BigStep.fut18_general.third_projection_general.
+Print Assumptions BigStep.fut31_cogen_general.cogen_correct_general.

@@ -59,7 +59,7 @@ Proof. exact PO_mku. Qed.
 Theorem infer_update_salary : forall f F, infer PO @ f ==> Sm F -> tp PO @ F @r Salary ==> Sm Salary ->
   infer PO @ update_at Salary f ==> Sm Update.
 Proof.
-  intros f F Hf HF; apply (update_at_typed PO PO_update PO_mku Salary f F); [cbn; reflexivity|exact Hf|exact HF].
+  intros f F Hf HF; apply (update_at_typed PO PO_update PO_mku Salary f F); [exact Hf|exact HF].
 Qed.
 
 (** ** Selecting employees: the threshold is a salary held in the program *)
@@ -100,7 +100,7 @@ Ltac inf_spine t :=
             let tg := eval vm_compute in (tag_of X') in
             lazymatch tg with
             | None => eapply infer_fork; [vm_compute; reflexivity|inf_spine t|inf_spine t|vm_compute; reflexivity]
-            | Some _ => eapply infer_tag; [vm_compute; reflexivity|inf_spine t|by_run5|by_run5]
+            | Some _ => eapply infer_tag; [inf_spine t|by_run5|by_run5]
             end
         end
     | _ => by_run5

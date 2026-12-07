@@ -30,11 +30,10 @@ Example mul_lam_eval : mul_lam @ (numeral 2 '* numeral 3) ==> numeral 6. Proof. 
 Example collatz_lam_six : collatz_lam @ numeral 6 ==> numeral 8. Proof. by_runC. Qed.
 
 (** ** seed_constant (function-types.tex:126) *)
-Theorem seed_constant : forall U V v, names_concrete U -> names_concrete V ->
-  infer FO @ v ==> Sm V -> infer FO @ lam ('K1 v) U V ==> Sm (Fun U V).
+Theorem seed_constant : forall U V v, infer FO @ v ==> Sm V -> infer FO @ lam ('K1 v) U V ==> Sm (Fun U V).
 Proof.
-  intros U V v HU HV Hv.
-  eapply infer_lam; [exact HU|exact HV| |apply tp_K1_fwd].
+  intros U V v Hv.
+  eapply infer_lam; [ |apply tp_K1_fwd].
   apply infer_fork; [reflexivity|apply infer_leaf|exact Hv|reflexivity].
 Qed.
 
@@ -127,7 +126,7 @@ Lemma infer_sadd_seed : infer FO @ sadd_seed ==> Sm (Fun NN Nat). Proof. by_runC
 
 Theorem infer_sadd_fu : infer FO @ sadd_fu ==> Sm (Fun (Nat '* Nat) Nat).
 Proof.
-  apply infer_fix_function_upd; [vm_compute; auto|vm_compute; reflexivity|exact infer_sadd_f|exact infer_sadd_seed].
+  apply infer_fix_function_upd; [exact infer_sadd_f|exact infer_sadd_seed].
 Qed.
 Theorem sadd_fu_eval : sadd_fu @ (numeral 2 '* numeral 3) ==> numeral 5. Proof. by_runC. Qed.
 
@@ -139,22 +138,22 @@ Theorem fix_function_upd_seed_typed : forall U V f g0,
 Proof.
   intros U V f g0 H.
   unfold fix_function_upd, lam in H.
-  pose proof (infer_inv FO _ _ H) as Hi; inversion Hi as [| |c n F D Hn Hc HD HG|u1 u2 U1 U2 Ht _ _ _]; subst;
+  pose proof (infer_inv FO _ _ H) as Hi; inversion Hi as [| |c n F D Hc HD HG|u1 u2 U1 U2 Ht _ _ _]; subst;
     [|cbn in Ht; discriminate].
   pose proof (eval_deterministic _ _ HD _ (FO_fun (Fk (code U) (code V)))) as ED; inversion ED; subst D; clear ED HD.
   destruct (app2_inv _ _ _ _ HG) as [g [Hg1 Hg2]]; pose proof (eval_deterministic _ _ Hg1 _ (guard_of_pair _ _)) as ->.
   apply fun_guard_inv in Hg2; destruct Hg2 as [A [B [HA [HB HFA]]]]; cbn [left_of right_of] in HA, HB;
     rewrite decode_code in HA, HB; inversion HA; inversion HB; subst A B; clear HA HB HG Hg1.
-  apply infer_inv in Hc; inversion Hc as [| |? ? ? ? _ _ _ _|a1 a2 A1 A2 _ H1 H2 _]; subst; clear Hc.
+  apply infer_inv in Hc; inversion Hc as [| |? ? ? ? _ _ _|a1 a2 A1 A2 _ H1 H2 _]; subst; clear Hc.
   apply infer_inv in H1; inversion H1 as [|w W Hw| |]; subst; clear H1.
-  apply infer_inv in Hw; inversion Hw as [| |? ? ? ? _ _ _ _|b1 b2 B1 B2 _ H3 H4 _]; subst; clear Hw.
+  apply infer_inv in Hw; inversion Hw as [| |? ? ? ? _ _ _|b1 b2 B1 B2 _ H3 H4 _]; subst; clear Hw.
   apply infer_inv in H3; inversion H3 as [|w W Hw| |]; subst; clear H3.
-  apply infer_inv in Hw; inversion Hw as [| |? ? ? ? _ _ _ _|c1 c2 C1 C2 _ H5 H6 _]; subst; clear Hw.
-  apply infer_inv in H4; inversion H4 as [| |? ? ? ? _ _ _ _|d1 d2 D1 D2 _ H7 H8 _]; subst; clear H4.
+  apply infer_inv in Hw; inversion Hw as [| |? ? ? ? _ _ _|c1 c2 C1 C2 _ H5 H6 _]; subst; clear Hw.
+  apply infer_inv in H4; inversion H4 as [| |? ? ? ? _ _ _|d1 d2 D1 D2 _ H7 H8 _]; subst; clear H4.
   apply infer_inv in H5; inversion H5; subst; clear H5.
   apply infer_inv in H7; inversion H7; subst; clear H7.
   pose proof (eval_deterministic _ _ H2 _ (concrete_is_self_typed FO 'I eq_refl)) as E; inversion E; subst A2; clear E H2.
-  unfold fu_update, fix_update in H6; apply infer_inv in H6; inversion H6 as [| |? ? ? ? _ _ _ _|? ? ? ? Ht _ _ _]; subst;
+  unfold fu_update, fix_update in H6; apply infer_inv in H6; inversion H6 as [| |? ? ? ? _ _ _|? ? ? ? Ht _ _ _]; subst;
     [|cbn in Ht; discriminate]; clear H6.
   exists D2; split; [exact H8|].
   apply tp_inv in HFA; inversion HFA as [| | | |G H0 U0 V1 W R0 _ HG HH HVW| | |]; subst; clear HFA.

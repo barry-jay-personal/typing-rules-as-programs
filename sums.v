@@ -264,29 +264,29 @@ Proof using HS.
   intros r Hr; eapply ctor_decl_sound; [cbn; exact Hr|apply HS|apply guard_of_pair].
 Qed.
 
-Lemma sum_tag_concrete : forall A B, names_concrete A -> names_concrete B -> concreteb (sum_tag (code A) (code B)) = true.
+Lemma sum_tag_concrete : forall A B, concreteb (sum_tag (code A) (code B)) = true.
 Proof.
-  intros A B HA HB; unfold sum_tag; cbn [concreteb]; rewrite (code_concrete A HA), (code_concrete B HB).
+  intros A B; unfold sum_tag; cbn [concreteb]; rewrite (code_concrete A), (code_concrete B).
   assert (E : label_pair sum_nm (Fk (code A) (code B)) = false) by reflexivity; rewrite E.
   assert (E2 : label_pair (code A) (code B) = false).
-  { destruct (code A) as [|[|[| |]|]|]; try reflexivity; destruct B as [| |u v]; try reflexivity.
-    cbn [code]; destruct (label_of (Fk u v)); reflexivity. }
+  { destruct (label_pair (code A) (code B)) eqn:EL; [|reflexivity].
+    destruct (label_pair_K1 _ _ EL) as [m Em]; exfalso; exact (code_not_K1 B m Em). }
   rewrite E2; reflexivity.
 Qed.
 
-Theorem inleft_typed : forall A B a, names_concrete A -> names_concrete B -> infer O @ a ==> Sm A ->
+Theorem inleft_typed : forall A B a, infer O @ a ==> Sm A ->
   infer O @ inleft A B a ==> Sm (Sum A B).
 Proof using HS.
-  intros A B a HA HB Ha; eapply infer_tag; [apply sum_tag_concrete; assumption| |apply HS|].
+  intros A B a Ha; eapply infer_tag; [ |apply HS|].
   - apply infer_fork; [reflexivity|apply concrete_is_self_typed; reflexivity| |reflexivity].
     apply infer_fork; [reflexivity|apply infer_leaf|exact Ha|reflexivity].
   - eapply app2; [apply guard_of_pair|apply sg_hit; left; reflexivity].
 Qed.
 
-Theorem inright_typed : forall A B b, names_concrete A -> names_concrete B -> infer O @ b ==> Sm B ->
+Theorem inright_typed : forall A B b, infer O @ b ==> Sm B ->
   infer O @ inright A B b ==> Sm (Sum A B).
 Proof using HS.
-  intros A B b HA HB Hb; eapply infer_tag; [apply sum_tag_concrete; assumption| |apply HS|].
+  intros A B b Hb; eapply infer_tag; [ |apply HS|].
   - apply infer_fork; [reflexivity|apply concrete_is_self_typed; reflexivity| |reflexivity].
     apply infer_fork; [reflexivity|apply infer_leaf|exact Hb|reflexivity].
   - eapply app2; [apply guard_of_pair|apply sg_hit; right; reflexivity].

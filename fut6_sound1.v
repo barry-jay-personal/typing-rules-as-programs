@@ -1,4 +1,4 @@
-(** * Futamura probe 6, part B1: soundness of mix3 (fixfunction, walk, children).
+(** * Futamura probe 6, part B1: soundness of mix3 (fixfunction, bwalk, children).
 
     [mix3_sound]: if [mix3 @ v => w] then [MIX3 v w].  The proof follows
     fut_mix_sound*.v: induction on the height of the evaluation

@@ -23,27 +23,26 @@ Definition GenLam : Combination := 'label[gen_lam_nm].
 
 Theorem infer_gen_lam : infer FO @ gen_lam ==> Sm GenLam.
 Proof.
-  eapply infer_tag; [reflexivity|apply concrete_is_self_typed; vm_compute; reflexivity|apply FO_glam|].
+  eapply infer_tag; [apply concrete_is_self_typed; vm_compute; reflexivity|apply FO_glam|].
   eapply app2; [apply guard_of_pair|]. pose proof (guard1_spec glam_carrier glam_carrier) as G.
   destruct combination_eq_dec; [exact G|contradiction].
 Qed.
 
-Theorem type_app_gen_lam : forall A B F, names_concrete A -> names_concrete B -> tp FO @ F @r A ==> Sm B ->
+Theorem type_app_gen_lam : forall A B F, tp FO @ F @r A ==> Sm B ->
   tp FO @ GenLam @r (code A '* (code B '* F)) ==> Sm (Fun A B).
 Proof.
-  intros A B F HA HB H; eapply tp_abs; [apply FO_glam|]. apply elim_of_fwd, glm_fwd; assumption.
+  intros A B F H; eapply tp_abs; [apply FO_glam|]. apply elim_of_fwd, glm_fwd; assumption.
 Qed.
 
-Corollary type_app_gen_lam_label : forall A n F, names_concrete A -> names_concrete ('label[n]) ->
-  tp FO @ F @r A ==> Sm ('label[n]) ->
+Corollary type_app_gen_lam_label : forall A n F, concreteb n = true -> tp FO @ F @r A ==> Sm ('label[n]) ->
   tp FO @ GenLam @r (code A '* (Fk (Fk Lf Lf) n '* F)) ==> Sm (Fun A ('label[n])).
-Proof. intros A n F HA Hn H; exact (type_app_gen_lam A ('label[n]) F HA Hn H). Qed.
+Proof. intros A n F Hn H; rewrite <- (code_label n Hn); exact (type_app_gen_lam A ('label[n]) F H). Qed.
 
 (** The code [code[B -> A]] built from the codes of [B] and [A]. *)
 Definition fun_code_t (cB cA : Term) : Term :=
   Val Lf @@ (Val Lf @@ Val Lf @@ Val Lf) @@ (Val Lf @@ Val fun_nm @@ (Val Lf @@ cB @@ cA)).
 Lemma code_Fun : forall A B, code (Fun B A) = Fk (Fk Lf Lf) (Fk fun_nm (Fk (code B) (code A))).
-Proof. reflexivity. Qed.
+Proof. intros A B; apply code_label, fun_tag_concrete; apply code_concrete. Qed.
 
 Definition id_F : Combination := Eval cbn -[gen_lam] in to_tree
   (star "c" (op gen_lam @@ (Ref "c" ''* (Ref "c" ''* Val 'I)))).
@@ -70,7 +69,7 @@ Theorem infer_K_F : infer FO @ K_F ==> Sm KFT. Proof. apply (runp_sound 40); vm_
 
 Ltac tpsG := repeat first
   [ eassumption
-  | (apply type_app_gen_lam; [assumption|assumption|])
+  | apply type_app_gen_lam
   | (apply type_app_Fun; assumption)
   | apply tp_K1_fwd
   | (eapply tp_S2_fwd; [first [reflexivity|lo_none]| | |])
@@ -80,17 +79,13 @@ Ltac tpsG := repeat first
 
 Section Poly.
 Variables A B : Combination.
-Hypothesis HA : names_concrete A.
-Hypothesis HB : names_concrete B.
-
 Theorem id_F_polymorphic : tp FO @ IdFT @r code A ==> Sm (Fun A A).
-Proof using HA. unfold IdFT; cbn. tpsG. Qed.
+Proof. unfold IdFT; cbn. tpsG. Qed.
 
 Theorem K_F_polymorphic : exists T, tp FO @ KFT @r code A ==> Sm T /\ tp FO @ T @r code B ==> Sm (Fun A (Fun B A)).
-Proof using HA HB.
-  pose proof (names_concrete_Fun B A HB HA) as HBA.
+Proof.
   eexists; split; unfold KFT; [tpsG|].
-  tpsG. apply (type_app_gen_lam_label A); [exact HA|exact HBA|]. tpsG.
+  tpsG. apply (type_app_gen_lam_label A); [apply fun_tag_concrete; apply code_concrete|]. tpsG.
 Qed.
 End Poly.
 

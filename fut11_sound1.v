@@ -1,4 +1,4 @@
-(** * Futamura probe 11, part B1: soundness of the walk (fixfunction, walk, children).
+(** * Futamura probe 11, part B1: soundness of the bwalk (fixfunction, bwalk, children).
 
     [branch_statrec_sound]: if [branch_statrec R @ v => w] then [WALK R v w].  The proof is
     fut6_sound1/2.v with each rule guarded by its flag: induction on the

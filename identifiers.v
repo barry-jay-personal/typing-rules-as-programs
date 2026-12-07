@@ -2,15 +2,17 @@
 
     A type parameter is passed as a concrete code [code[A]]:
 
-      code label[n]   = Fk (Fk Lf Lf) n
+      code label[n]   = Fk (Fk Lf Lf) n             (n concrete)
+      code label[n]   = Fk (Fk Lf K) (code n)        (n not concrete)
       code Lf         = Lf
       code (Sm u)     = Sm (code u)
       code (Fk u v)   = Fk (Sm (code u)) (code v)      (Fk u v not a label)
 
     [decode] is its syntactic inverse.  This is the quotation [q] of probe
     81 with a clause for labels in front ([absty n = Fk (Fk Lf Lf) n]
-    there).  When every label in [A] has a concrete name, [code A] is
-    concrete, so it is its own type ([code_self_typed]). *)
+    there).  Since src_type42 a name may be any tree.  A concrete name is
+    kept as it is; any other name is coded in turn, so [code A] is concrete
+    for every [A], and so it is its own type ([code_self_typed]). *)
 
 From BigStep Require Import tree typing.
 From Stdlib Require Import String Bool Lia.
@@ -23,7 +25,8 @@ Fixpoint code (t : Combination) : Combination :=
   | Sm u => Sm (code u)
   | Fk u v =>
       match label_of (Fk u v) with
-      | Some n => Fk (Fk Lf Lf) n
+      | Some n => if concreteb n then Fk (Fk Lf Lf) n
+                  else Fk (Fk Lf 'K) (match v with Fk _ m => code m | _ => Lf end)
       | None => Fk (Sm (code u)) (code v)
       end
   end.
@@ -32,7 +35,12 @@ Fixpoint decode (T : Combination) : option Combination :=
   match T with
   | Lf => Some Lf
   | Sm U => option_map Sm (decode U)
-  | Fk (Fk Lf Lf) n => Some ('label[n])
+  | Fk (Fk Lf Lf) n => if concreteb n then Some ('label[n]) else None
+  | Fk (Fk Lf (Sm Lf)) m =>
+      match decode m with
+      | Some n => if concreteb n then None else Some ('label[n])
+      | None => None
+      end
   | Fk (Sm A) B =>
       match decode A, decode B with
       | Some a, Some b =>
@@ -42,20 +50,11 @@ Fixpoint decode (T : Combination) : option Combination :=
   | _ => None
   end.
 
-(** Every label in [A] has a concrete name. *)
-Fixpoint names_concrete (t : Combination) : Prop :=
-  match t with
-  | Lf => True
-  | Sm u => names_concrete u
-  | Fk u v =>
-      match label_of (Fk u v) with
-      | Some n => concreteb n = true
-      | None => names_concrete u /\ names_concrete v
-      end
-  end.
+Lemma code_label : forall n, concreteb n = true -> code ('label[n]) = Fk (Fk Lf Lf) n.
+Proof. intros n H; cbn [code label_of]; rewrite H; reflexivity. Qed.
 
-Lemma code_label : forall n, code ('label[n]) = Fk (Fk Lf Lf) n.
-Proof. reflexivity. Qed.
+Lemma code_label_coded : forall n, concreteb n = false -> code ('label[n]) = Fk (Fk Lf 'K) (code n).
+Proof. intros n H; cbn [code label_of]; rewrite H; reflexivity. Qed.
 
 Lemma code_plain : forall u v, label_of (Fk u v) = None -> code (Fk u v) = Fk (Sm (code u)) (code v).
 Proof. intros u v H; cbn [code]; rewrite H; reflexivity. Qed.
@@ -65,7 +64,11 @@ Theorem decode_code : forall A, decode (code A) = Some A.
 Proof.
   induction A as [|u IH|u IHu v IHv]; cbn [code]; [reflexivity|cbn; rewrite IH; reflexivity|].
   destruct (label_of (Fk u v)) as [n|] eqn:E.
-  - apply label_of_some in E; rewrite E; reflexivity.
+  - apply label_of_some in E; inversion E; subst.
+    destruct (concreteb n) eqn:Hn; cbn [decode]; rewrite ?Hn; [reflexivity|].
+    rewrite (code_plain Lf n eq_refl) in IHv. cbn [decode] in IHv.
+    destruct (decode (code n)) as [m|] eqn:Em; cbn in IHv; [|discriminate].
+    inversion IHv; subst; rewrite Hn; reflexivity.
   - cbn [decode]; rewrite IHu, IHv, E; reflexivity.
 Qed.
 
@@ -87,80 +90,120 @@ Proof.
       destruct (label_of (Fk a b)) eqn:EL; inversion H; subst.
       rewrite code_plain by exact EL. f_equal; [f_equal|apply IHB; reflexivity].
       assert (HX := IHX (Sm a)); cbn in HX; rewrite EA in HX; specialize (HX eq_refl); injection HX; auto.
-    + destruct X1; try discriminate; destruct X2; try discriminate.
-      inversion H; subst; reflexivity.
+    + destruct X1; try discriminate; destruct X2 as [|x|]; try discriminate.
+      * destruct (concreteb B) eqn:HB; inversion H; subst. apply code_label, HB.
+      * destruct x; try discriminate.
+        destruct (decode B) as [n|] eqn:EB; [|discriminate].
+        destruct (concreteb n) eqn:Hn; inversion H; subst.
+        rewrite code_label_coded by exact Hn. f_equal. apply IHB; reflexivity.
 Qed.
 
-(** Codes contain no labels: [code A] is concrete when the names in [A] are. *)
+(** Codes contain no labels: [code A] is concrete. *)
 Lemma code_not_K1 : forall t n, code t <> Fk Lf n.
 Proof.
   intros [|u|u v] n H; cbn [code] in H; try discriminate.
-  destruct (label_of (Fk u v)); discriminate.
+  destruct (label_of (Fk u v)) as [m|]; [destruct (concreteb m)|]; discriminate.
 Qed.
 
 Lemma label_pair_K1 : forall x y, label_pair x y = true -> exists m, y = Fk Lf m.
 Proof. intros [|[|[| |]|]|] [| |[| |] m] H; try discriminate; eauto. Qed.
 
-Theorem code_concrete : forall A, names_concrete A -> concreteb (code A) = true.
+Theorem code_concrete : forall A, concreteb (code A) = true.
 Proof.
-  induction A as [|u IH|u IHu v IHv]; intro H; cbn [names_concrete] in H; [reflexivity|exact (IH H)|].
-  cbn [code]; destruct (label_of (Fk u v)) as [n|] eqn:E.
-  - cbn. exact H.
-  - destruct H as [Hu Hv].
+  induction A as [|u IH|u IHu v IHv]; [reflexivity|exact IH|].
+  destruct (label_of (Fk u v)) as [n|] eqn:E.
+  - apply label_of_some in E; inversion E; subst.
+    destruct (concreteb n) eqn:Hn.
+    + rewrite code_label by exact Hn.
+      change (negb (label_pair (Fk Lf Lf) n) && concreteb (Fk Lf Lf) && concreteb n = true).
+      rewrite Hn; reflexivity.
+    + rewrite code_label_coded by exact Hn.
+      rewrite (code_plain Lf n eq_refl) in IHv. cbn [concreteb] in IHv.
+      apply andb_prop in IHv as [_ Hc].
+      change (negb (label_pair (Fk Lf 'K) (code n)) && concreteb (Fk Lf 'K) && concreteb (code n) = true).
+      rewrite Hc; reflexivity.
+  - rewrite code_plain by exact E.
     change (negb (label_pair (Sm (code u)) (code v)) && concreteb (code u) && concreteb (code v) = true).
-    rewrite (IHu Hu), (IHv Hv).
+    rewrite IHu, IHv.
     destruct (label_pair (Sm (code u)) (code v)) eqn:EL; [|reflexivity].
     exfalso; destruct (label_pair_K1 _ _ EL) as [m Ev].
     exact (code_not_K1 v m Ev).
 Qed.
 
+(** A tree that decodes is a code, so it is concrete. *)
+Lemma decode_concrete : forall T A, decode T = Some A -> concreteb T = true.
+Proof. intros T A H; rewrite <- (code_decode T A H); apply code_concrete. Qed.
+
 (** Codes are self-typed. *)
-Theorem code_self_typed : forall O A, names_concrete A -> infer O @ code A ==> Sm (code A).
-Proof. intros O A H; apply concrete_is_self_typed, code_concrete, H. Qed.
+Theorem code_self_typed : forall O A, infer O @ code A ==> Sm (code A).
+Proof. intros O A; apply concrete_is_self_typed, code_concrete. Qed.
 
 (** ** [code] and [decode] as programs *)
 
-Local Opaque get_label label_tst.
+Local Opaque get_label label_tst is_concrete.
 
-Definition code_body : Combination := Eval cbn -[get_label] in to_tree
+Definition code_body : Combination := Eval cbn -[get_label is_concrete] in to_tree
   (star "rec" (star "t"
     (''triage[Val Lf,
               star "u" (Val Lf @@ (Ref "rec" @@ Ref "u")),
               star "u" (star "v"
                 (''triage[Val Lf @@ (Val Lf @@ (Ref "rec" @@ Ref "u")) @@ (Ref "rec" @@ Ref "v"),
-                          star "n" (Val Lf @@ Val (Fk Lf Lf) @@ Ref "n"),
+                          star "n" (op is_concrete @@ Ref "n" @@ (Val Lf @@ Val (Fk Lf Lf) @@ Ref "n")
+                                      @@ (Val Lf @@ Val (Fk Lf 'K) @@ (Ref "rec" @@ Ref "n"))),
                           Val ('K1 ('K1 Lf))]
                    @@ (op get_label @@ (Val Lf @@ Ref "u" @@ Ref "v"))))]
        @@ Ref "t"))).
 
 Definition code_p : Combination := Z code_body.
 
-Theorem code_p_eval : forall t, code_p @ t ==> code t.
+Lemma code_p_eval_size : forall k t, tree_size t <= k -> code_p @ t ==> code t.
 Proof.
-  induction t as [|u IH|u IHu v IHv]; unfold code_p in *; apply Z_unfold; unfold code_body.
+  induction k as [|k IH]; intros t Hk; [destruct t; cbn in Hk; lia|].
+  unfold code_p; apply Z_unfold; fold code_p; unfold code_body.
+  destruct t as [|u|u v]; cbn [tree_size] in Hk.
   - evaluate.
-  - cbn [code]; evaluate2; first [exact IH|evaluate2].
-  - pose proof (get_label_spec (Fk u v)) as HL; cbn [code].
-    destruct (label_of (Fk u v)); cbn [opt] in HL; evaluate2; first [exact IHu|exact IHv|exact HL|evaluate2].
+  - assert (IHu : code_p @ u ==> code u) by (apply IH; lia).
+    cbn [code]; evaluate2; repeat first [exact IHu|progress evaluate2].
+  - assert (IHu : code_p @ u ==> code u) by (apply IH; lia).
+    assert (IHv : code_p @ v ==> code v) by (apply IH; lia).
+    pose proof (get_label_spec (Fk u v)) as HL.
+    destruct (label_of (Fk u v)) as [n|] eqn:E; cbn [opt] in HL.
+    + pose proof E as E'; apply label_of_some in E'; inversion E'; subst.
+      assert (IHn : code_p @ n ==> code n) by (cbn [tree_size] in Hk; apply IH; lia).
+      pose proof (is_concrete_bt n) as Hc.
+      destruct (concreteb n) eqn:Hn; cbn [bt] in Hc;
+        [rewrite code_label by exact Hn|rewrite code_label_coded by exact Hn];
+        evaluate2; repeat first [exact IHu|exact IHv|exact IHn|exact HL|exact Hc|progress evaluate2].
+    + rewrite code_plain by exact E.
+      evaluate2; repeat first [exact IHu|exact IHv|exact HL|progress evaluate2].
 Qed.
 
-Definition decode_body : Combination := Eval cbn -[label_tst] in to_tree
+Theorem code_p_eval : forall t, code_p @ t ==> code t.
+Proof. intros t; apply (code_p_eval_size (tree_size t)); constructor. Qed.
+
+Definition decode_body : Combination := Eval cbn -[label_tst is_concrete] in to_tree
   (star "rec" (star "T"
     (''triage[Val (Sm Lf),
               star "U" (''onStem1 (star "u" (Val Lf @@ (Val Lf @@ Ref "u"))) @@ (Ref "rec" @@ Ref "U")),
-              star "A" (star "B"
+              star "A" (star "B" (star "dB"
                 (''triage[Val Lf,
                           star "A1" (''onStem1 (star "a" (''onStem1 (star "b"
                                 (op label_tst @@ Ref "a" @@ Ref "b" @@ Val Lf
                                    @@ (Val Lf @@ (Val Lf @@ Ref "a" @@ Ref "b"))))
-                              @@ (Ref "rec" @@ Ref "B")))
+                              @@ Ref "dB"))
                             @@ (Ref "rec" @@ Ref "A1")),
                           star "X1" (star "X2"
-                            (''triage[''triage[Val Lf @@ (Val Lf @@ (Val Lf @@ Val 'K) @@ (Val 'K @@ Ref "B")),
-                                               Val ('K1 Lf), Val ('K1 ('K1 Lf))],
-                                      Val ('K1 ('K1 Lf)), Val ('K1 ('K1 ('K1 Lf)))]
-                               @@ Ref "X1" @@ Ref "X2"))]
-                   @@ Ref "A"))]
+                            (''triage[''triage[star "b" (op is_concrete @@ Ref "b"
+                                                 @@ (Val Lf @@ (Val Lf @@ (Val Lf @@ Val 'K) @@ (Val 'K @@ Ref "b")))
+                                                 @@ Val Lf),
+                                               star "x" (Val 'K @@ (''triage[''onStem1 (star "m" (op is_concrete @@ Ref "m" @@ Val Lf
+                                                                     @@ (Val Lf @@ (Val Lf @@ (Val Lf @@ Val 'K) @@ (Val 'K @@ Ref "m")))))
+                                                                    @@ Ref "dB",
+                                                                  Val ('K1 Lf), Val ('K1 ('K1 Lf))] @@ Ref "x")),
+                                               Val ('K1 ('K1 ('K1 Lf)))],
+                                      Val ('K1 ('K1 ('K1 Lf))), Val ('K1 ('K1 ('K1 ('K1 Lf))))]
+                               @@ Ref "X1" @@ Ref "X2" @@ Ref "B"))]
+                   @@ Ref "A") @@ (Ref "rec" @@ Ref "B")))]
        @@ Ref "T"))).
 
 Definition decode_p : Combination := Z decode_body.
@@ -182,18 +225,30 @@ Proof.
     cbn [decode]; destruct (decode U) as [u|]; cbn [opt option_map] in *;
       evaluate2; first [exact HU|evaluate2].
   - assert (HB : decode_p @ B ==> opt (decode B)) by (apply IH; lia).
+    pose proof (is_concrete_bt B) as HcB.
     destruct A as [|A1|X1 X2].
-    + cbn [decode]; evaluate2; first [exact HB|evaluate2].
+    + cbn [decode].
+      destruct (concreteb B); cbn [bt] in HcB;
+      destruct (decode B) as [m|]; cbn [opt] in HB;
+        try (pose proof (is_concrete_bt m) as Hcm; destruct (concreteb m); cbn [bt] in Hcm);
+        evaluate2; repeat first [exact HB|exact HcB|exact Hcm|progress evaluate2].
     + cbn [tree_size] in Hk.
       assert (HA : decode_p @ A1 ==> opt (decode A1)) by (apply IH; lia).
       rewrite decode_Fk_Sm.
-      destruct (decode A1) as [a|]; destruct (decode B) as [b|]; cbn [opt] in *;
-        [pose proof (label_tst_spec a b) as HL; rewrite label_pair_of in HL;
-         destruct (label_of (Fk a b)); cbn [bt opt] in *
-        |destruct (label_test_spec2 a Lf) as [w [Hw _]]| |];
+      destruct (concreteb B); cbn [bt] in HcB;
+      destruct (decode B) as [b|] eqn:EdB; cbn [opt] in HB;
+        try (pose proof (is_concrete_bt b) as Hcm; destruct (concreteb b); cbn [bt] in Hcm);
+      destruct (decode A1) as [a|]; cbn [opt] in *;
+        try (pose proof (label_tst_spec a b) as HL; rewrite label_pair_of in HL;
+             destruct (label_of (Fk a b)); cbn [bt opt] in * );
+        try (destruct (label_test_spec2 a Lf) as [w [Hw _]]);
         split2; evaluate2; repeat first [eassumption | progress evaluate2].
-    + destruct X1 as [|x|x1 x2]; [destruct X2 as [|x|x1 x2]|..]; cbn [decode];
-        evaluate2; first [exact HB|evaluate2].
+    + destruct X1 as [|x|x1 x2]; [destruct X2 as [|[|y|y1 y2]|x1 x2]|..]; cbn [decode];
+      destruct (concreteb B) eqn:EcB; cbn [bt] in HcB;
+      destruct (decode B) as [m|]; cbn [opt] in HB |- *;
+        try (pose proof (is_concrete_bt m) as Hcm; destruct (concreteb m); cbn [bt] in Hcm);
+        cbn [opt option_map] in *;
+        evaluate2; repeat first [exact HB|exact HcB|exact Hcm|progress evaluate2].
 Qed.
 
 Theorem decode_p_eval : forall T, decode_p @ T ==> opt (decode T).

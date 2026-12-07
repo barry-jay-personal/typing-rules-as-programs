@@ -26,7 +26,7 @@ Definition fix_function_upd (U V f g0 : Combination) : Combination := lam ('wait
 
 Lemma FO_identity_update : infer FO @ identity_update ==> Sm Update.
 Proof.
-  eapply infer_tag; [reflexivity|apply concrete_is_self_typed; reflexivity|apply FO_update|].
+  eapply infer_tag; [apply concrete_is_self_typed; reflexivity|apply FO_update|].
   eapply app2; [apply guard_of_pair|]. unfold upd_guard. apply or_g_l.
   pose proof (guard1_spec 'I 'I) as G; destruct combination_eq_dec; [exact G|contradiction].
 Qed.
@@ -41,13 +41,13 @@ Ltac buildU := first
   | (apply infer_mk_fun; assumption)
   | apply (mk_update_typed_g FO FO_mku)
   | apply FO_identity_update
-  | (apply code_self_typed; assumption)
+  | apply code_self_typed
   | (apply concrete_is_self_typed; vm_compute; reflexivity)
   | (eapply infer_fork; [reflexivity|buildU|buildU|first [reflexivity|lp_false]]) ].
 
 Ltac tpsU := repeat first
   [ eassumption
-  | (apply type_app_mk_fun; [assumption|assumption|])
+  | apply type_app_mk_fun
   | (apply type_app_Fun; assumption)
   | apply FO_type_app_Update
   | (apply (mku_app FO FO_mku); unfold upd_guard;
@@ -62,21 +62,18 @@ Ltac tpsU := repeat first
 
 Section FixFun.
 Variables U V f g0 : Combination.
-Hypothesis HU : names_concrete U.
-Hypothesis HV : names_concrete V.
 Hypothesis Hf : infer FO @ f ==> Sm (Fun (Fun U V) (Fun U V)).
 Hypothesis Hg : infer FO @ g0 ==> Sm (Fun U V).
-Let HUV := names_concrete_Fun U V HU HV.
 
 Theorem infer_fu_update : infer FO @ fu_update U V f ==> Sm Update.
-Proof using HU HV Hf.
+Proof using Hf.
   evar (B : Combination).
   assert (Hb : infer FO @ fu_body U V f ==> Sm B) by (unfold fu_body, B; buildU).
   assert (HB : tp FO @ B @r Update ==> Sm Update) by (unfold B; tpsU).
   unfold fu_update, fix_update.
   assert (Hc : infer FO @ Z (fu_body U V f 'C 'tagger[update_nm]) ==> Sm (Z (B 'C 'tagger[update_nm])))
     by (unfold Z, self_apply, wait1; buildU).
-  eapply infer_tag; [reflexivity|exact Hc|apply FO_update|].
+  eapply infer_tag; [exact Hc|apply FO_update|].
   eapply app2; [apply guard_of_pair|]. unfold upd_guard.
   eapply or_g_r; [apply guard1_miss; discriminate|reflexivity|].
   eapply or_g_r; [apply gch_miss; discriminate|reflexivity|].
@@ -84,9 +81,9 @@ Proof using HU HV Hf.
 Qed.
 
 Theorem infer_fix_function_upd : infer FO @ fix_function_upd U V f g0 ==> Sm (Fun U V).
-Proof using HU HV Hf Hg.
+Proof using Hf Hg.
   pose proof infer_fu_update as Hu.
-  unfold fix_function_upd; eapply infer_lam; [exact HU|exact HV| |].
+  unfold fix_function_upd; eapply infer_lam; [ |].
   - buildU.
   - tpsU.
 Qed.

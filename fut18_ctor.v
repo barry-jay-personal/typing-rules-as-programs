@@ -26,20 +26,17 @@ Qed.
 
 Section Ctor.
 Variables A B : Combination.
-Hypothesis HA : names_concrete A.
-Hypothesis HB : names_concrete B.
-Let Hc := code_pair_concrete A B HA HB.
 
 Theorem type_app_mk_fun_L : forall C, tp OL @ C @r A ==> Sm B -> tp OL @ MkFun A B @r C ==> Sm (Fun A B).
-Proof using HA HB.
-  intros C H; eapply tp_abs; [apply OL_mkfun, Hc|].
+Proof.
+  intros C H; eapply tp_abs; [apply OL_mkfun, (code_pair_concrete A B)|].
   apply elim_of_fwd, ctor_elim_fwd, fun_guard_hit, H.
 Qed.
 
 Theorem infer_mk_fun_L : infer OL @ mk_fun A B ==> Sm (MkFun A B).
-Proof using HA HB.
-  eapply infer_tag; [apply name_concrete; [reflexivity|reflexivity|exact Hc]| |apply OL_mkfun, Hc|].
-  - apply concrete_is_self_typed; rewrite concreteb_tagger; apply name_concrete; [reflexivity|reflexivity|exact Hc].
+Proof.
+  eapply infer_tag; [ |apply OL_mkfun, (code_pair_concrete A B)|].
+  - apply concrete_is_self_typed; rewrite concreteb_tagger; apply name_concrete; [reflexivity|reflexivity|exact (code_pair_concrete A B)].
   - eapply app2; [apply guard_of_pair|]. pose proof (guard1_spec ('tagger[fun_tag (code A) (code B)]) ('tagger[fun_tag (code A) (code B)])) as G.
     destruct combination_eq_dec; [exact G|contradiction].
 Qed.

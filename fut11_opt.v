@@ -61,7 +61,7 @@ Qed.
 Theorem opt_by_typed : forall o, concreteb o = true -> infer OP @ opt_by o ==> Sm Optimise.
 Proof.
   intros o Ho; unfold opt_by, Optimise; eapply infer_tag;
-    [reflexivity|apply concrete_is_self_typed, optimise_carrier_concrete, Ho|apply OP_optim|].
+    [apply concrete_is_self_typed, optimise_carrier_concrete, Ho|apply OP_optim|].
   eapply app2; [apply guard_of_pair|]. apply wait_eval, guard_prog_hit, Ho.
 Qed.
 

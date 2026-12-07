@@ -382,8 +382,7 @@ Proof using HA.
   apply (concrete_type_forces O) in Hv; [subst v|exact HU].
   pose proof (code_decode _ _ HA') as EU; subst U.
   apply evaln_eval in Hw; pose proof (eval_deterministic _ _ Hw _ (gemp_eval (code A))) as ->.
-  eapply infer_tag; [apply array_tag_concrete; [exact HU|reflexivity|discriminate]
-                    |apply concrete_is_self_typed; reflexivity|apply (HA (Fk (code A) Lf))|].
+  eapply infer_tag; [apply concrete_is_self_typed; reflexivity|apply (HA (Fk (code A) Lf))|].
   eapply app2; [apply guard_of_pair|apply ag_hit_leaf].
 Qed.
 
@@ -400,10 +399,9 @@ Proof using HA.
   apply (concrete_type_forces O) in Hc0; [subst c0|exact HC0].
   destruct (pair_type_inv O p _ _ Hp) as [x [xs [-> [Hx Hxs]]]].
   unfold AN in Hxs.
-  destruct (no_junk O xs _ Hxs) as [f [F [D [-> [Hn [Hf [HD HG]]]]]]].
+  destruct (no_junk O xs _ Hxs) as [f [F [D [-> [Hf [HD HG]]]]]].
   apply evaln_eval in Hw; pose proof (eval_deterministic _ _ Hw _ (gpre_eval C0 x f C0 m)) as ->.
-  destruct (concrete_Fk _ _ Hn) as [_ [_ Hn2]]; destruct (concrete_Fk _ _ Hn2) as [_ [_ Hm]].
-  eapply infer_tag; [apply array_tag_concrete; [exact HC0|exact Hm|discriminate]| |apply (HA (Fk C0 (Sm m)))|].
+  eapply infer_tag; [ |apply (HA (Fk C0 (Sm m)))|].
   - apply infer_fork; [reflexivity|apply concrete_is_self_typed; reflexivity| |reflexivity].
     apply infer_fork; [reflexivity|apply infer_leaf|apply pair_typed; [exact Hx|exact Hxs]|reflexivity].
   - eapply app2; [apply guard_of_pair|]. unfold AN. apply ag_hit_succ; exact HA'.
@@ -417,23 +415,23 @@ Variable O : Combination.
 Hypothesis HA : forall r, O @ Fk array_nm r @r tp O ==> Sm (D_array r).
 Local Notation "t ':' T" := (infer O @ t ==> Sm T) (at level 70).
 
-Lemma Array_tag_concrete : forall A k, names_concrete A -> concreteb (array_tag (code A) (idx k)) = true.
+Lemma Array_tag_concrete : forall A k, concreteb (array_tag (code A) (idx k)) = true.
 Proof.
-  intros A k HA'; unfold array_tag; apply array_tag_concrete;
-    [apply code_concrete, HA'|apply idx_concrete|destruct k; discriminate].
+  intros A k; unfold array_tag; apply array_tag_concrete;
+    [apply code_concrete|apply idx_concrete|destruct k; discriminate].
 Qed.
 
-Theorem empty_typed : forall A, names_concrete A -> empty A : Array A Lf.
+Theorem empty_typed : forall A, empty A : Array A Lf.
 Proof using HA.
-  intros A HA'; eapply infer_tag; [apply (Array_tag_concrete A 0), HA'| |apply HA|].
+  intros A; eapply infer_tag; [ |apply HA|].
   - apply concrete_is_self_typed; reflexivity.
   - eapply app2; [apply guard_of_pair|apply ag_hit_leaf].
 Qed.
 
-Theorem prepend_typed : forall A k x xs, names_concrete A -> x : A -> xs : Array A (idx k) ->
+Theorem prepend_typed : forall A k x xs, x : A -> xs : Array A (idx k) ->
   prepend A (idx k) x xs : Array A (Sm (idx k)).
 Proof using HA.
-  intros A k x xs HA' Hx Hxs; eapply infer_tag; [apply (Array_tag_concrete A (S k)), HA'| |apply HA|].
+  intros A k x xs Hx Hxs; eapply infer_tag; [ |apply HA|].
   - apply infer_fork; [reflexivity|apply concrete_is_self_typed; reflexivity| |reflexivity].
     apply infer_fork; [reflexivity|apply infer_leaf|apply pair_typed; [exact Hx|exact Hxs]|reflexivity].
   - eapply app2; [apply guard_of_pair|]. apply (ag_hit_succ A (code A) (idx k)), decode_code.
@@ -471,10 +469,10 @@ Qed.
 End Typings.
 
 (** The generic constructors in any ontology that declares them. *)
-Lemma gee_fwd : forall A n a, names_concrete A -> gee_prog @ n @r a @r code A ==> Sm (Array A Lf).
+Lemma gee_fwd : forall A n a, gee_prog @ n @r a @r code A ==> Sm (Array A Lf).
 Proof.
-  intros A n a HA. Local Transparent gee_prog. unfold gee_prog. Local Opaque gee_prog.
-  pose proof (is_concrete_bt (code A)) as Hc; rewrite (code_concrete A HA) in Hc; cbn [bt] in Hc.
+  intros A n a. Local Transparent gee_prog. unfold gee_prog. Local Opaque gee_prog.
+  pose proof (is_concrete_bt (code A)) as Hc; rewrite (code_concrete A) in Hc; cbn [bt] in Hc.
   pose proof (decode_p_code A) as Hd. unfold Array, array_tag. ev2.
 Qed.
 
@@ -483,15 +481,14 @@ Variable O : Combination.
 Hypothesis HP : O @ gen_prepend_nm @r tp O ==> Sm D_gpre.
 Hypothesis HE : O @ gen_empty_nm @r tp O ==> Sm D_gemp.
 
-Theorem type_app_gen_empty : forall A, names_concrete A -> tp O @ 'label[gen_empty_nm] @r code A ==> Sm (Array A Lf).
-Proof using HE. intros A HA; eapply tp_abs; [exact HE|apply elim_of_fwd, gee_fwd, HA]. Qed.
+Theorem type_app_gen_empty : forall A, tp O @ 'label[gen_empty_nm] @r code A ==> Sm (Array A Lf).
+Proof using HE. intros A; eapply tp_abs; [exact HE|apply elim_of_fwd, gee_fwd]. Qed.
 
 End GenTypings.
-Lemma gpe_fwd : forall A k n a, names_concrete A ->
-  gpe_prog @ n @r a @r (code A '* (A '* Array A k)) ==> Sm (Array A (Sm k)).
+Lemma gpe_fwd : forall A k n a, gpe_prog @ n @r a @r (code A '* (A '* Array A k)) ==> Sm (Array A (Sm k)).
 Proof.
-  intros A k n a HA. Local Transparent gpe_prog. unfold gpe_prog. Local Opaque gpe_prog.
-  pose proof (is_concrete_bt (code A)) as Hc; rewrite (code_concrete A HA) in Hc; cbn [bt] in Hc.
+  intros A k n a. Local Transparent gpe_prog. unfold gpe_prog. Local Opaque gpe_prog.
+  pose proof (is_concrete_bt (code A)) as Hc; rewrite (code_concrete A) in Hc; cbn [bt] in Hc.
   pose proof (decode_p_code A) as Hd. pose proof (equal_eq (code A '* (A '* Array A k))) as He.
   unfold Array, array_tag in *.
   split2; evaluate2; repeat first [eassumption | apply get_l_spec | apply get_r_spec | apply get_s_spec
@@ -501,9 +498,8 @@ Qed.
 Section GenTypings2.
 Variable O : Combination.
 Hypothesis HP : O @ gen_prepend_nm @r tp O ==> Sm D_gpre.
-Theorem type_app_gen_prepend : forall A k, names_concrete A ->
-  tp O @ 'label[gen_prepend_nm] @r (code A '* (A '* Array A k)) ==> Sm (Array A (Sm k)).
-Proof using HP. intros A k HA; eapply tp_abs; [exact HP|apply elim_of_fwd, gpe_fwd, HA]. Qed.
+Theorem type_app_gen_prepend : forall A k, tp O @ 'label[gen_prepend_nm] @r (code A '* (A '* Array A k)) ==> Sm (Array A (Sm k)).
+Proof using HP. intros A k; eapply tp_abs; [exact HP|apply elim_of_fwd, gpe_fwd]. Qed.
 End GenTypings2.
 
 (** The run-time behaviour. *)

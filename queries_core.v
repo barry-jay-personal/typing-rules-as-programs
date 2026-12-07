@@ -23,7 +23,7 @@ From BigStep Require Import tree typing soundness rows identifiers booleans func
 Open Scope string_scope.
 Set Default Proof Using "Type".
 
-Local Opaque equal decode_p get_l get_r get_s get_par is_concrete isK.
+Local Opaque equal decode_p code_p get_l get_r get_s get_par is_concrete isK.
 
 Definition query_nm : Combination := Nat.iter 22 Sm Lf.
 Definition query_tag (c : Combination) : Combination := Fk query_nm c.
@@ -65,14 +65,15 @@ Definition qsp_prog : Combination := Eval cbn -[equal decode_p get_l get_r get_s
 (** triage: [C = wait3[tq_body, B, Query[B], Query[Query[B]] * Query[Query[B]]]],
     the last component the fork of the fork case [g] and the tag case [t].
     The carrier [tq_body b s (Fk g t)] passes a tagged value [tagged[c,n]]
-    its carrier and its name, [t @ c @ n]; it never passes the bare label.
-    Names are concrete, hence typed.  A separate tag case is needed: every
+    its carrier and the code of its type, [t @ c @ code label[n]]; it never
+    passes the bare label.  A name may be any tree (src_type42), so it may
+    have no type, but the code of [label[n]] is concrete, hence typed.  A separate tag case is needed: every
     pair of typed values is the pair of children of an untagged fork, so a
     tag passed to the fork case would be confused with some fork. *)
-Definition tq_body : Combination := Eval cbn -[get_tagged get_l get_r] in to_tree
+Definition tq_body : Combination := Eval cbn -[get_tagged get_l get_r code_p] in to_tree
   (star "b" (star "s" (star "gt" (star "x"
     (''triage[star "x2" (''triage[Ref "b", Ref "s", op get_l @@ Ref "gt"] @@ Ref "x2"),
-              star "p" (star "x2" (op get_r @@ Ref "gt" @@ (op get_l @@ Ref "p") @@ (op get_r @@ Ref "p"))),
+              star "p" (star "x2" (op get_r @@ Ref "gt" @@ (op get_l @@ Ref "p") @@ (op code_p @@ lab (op get_r @@ Ref "p")))),
               Val ('K1 ('K1 ('K1 Lf)))]
        @@ (op get_tagged @@ Ref "x") @@ Ref "x"))))).
 
@@ -227,6 +228,12 @@ Lemma qe_fwd : forall r B a U, decode r = Some B -> query_elim @ query_tag r @r 
 Proof. intros r B a U H; unfold query_elim; apply name_elim_iff, qe_fwd0; exact H. Qed.
 
 Definition QQl (r : Combination) : Combination := 'label[Fk query_nm (Fk (Fk Lf Lf) (Fk query_nm r))].
+
+Lemma QQl_Query : forall B, Query (Query B) = QQl (code B).
+Proof.
+  intros B; unfold Query, QQl, query_tag; rewrite code_label; [reflexivity|].
+  cbn [concreteb]; rewrite (code_concrete B); reflexivity.
+Qed.
 
 Lemma gtq_inv : forall r C, 'wait[gtq_prog, r] @ C ==> 'K -> exists B, decode r = Some B /\
   C = 'wait3[tq_body, B, 'label[Fk query_nm r], Fk (QQl r) (QQl r)].

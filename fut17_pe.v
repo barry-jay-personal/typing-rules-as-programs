@@ -1,8 +1,8 @@
-(** * Futamura probe 17: partial evaluation with the light walk.
+(** * Futamura probe 17: partial evaluation with the light bwalk.
 
-    Barry (2026-11-24): "do the light-walk version in 6.4".
+    Barry (2026-11-24): "do the light-bwalk version in 6.4".
     [pe_walk R = \p.\s. walk R (S2[K1 p, pair s])], as fut14_pe.v with the
-    light walk of probe 16, which holds no ontology. *)
+    light bwalk of probe 16, which holds no ontology. *)
 
 From Stdlib Require Import String List Bool.
 From BigStep Require Import tree typing soundness functions fut_mix fut5_mix fut6_pe fut7_opt fut9_typed.

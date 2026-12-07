@@ -1,4 +1,4 @@
-(** * Futamura probe 16, part G: power through the light walk and its members. *)
+(** * Futamura probe 16, part G: power through the light bwalk and its members. *)
 
 From Stdlib Require Import String List Bool.
 From BigStep Require Import tree typing functions fut5_power fut6_power fut11_walk fut12_power.

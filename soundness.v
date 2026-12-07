@@ -166,7 +166,7 @@ Proof.
     [n U0 D R0 HD HE | U0 | G U0 HL | Y U0 | G H U0 V W R0 HLS HG HH HVW
     | F0 F1 F2 Hres | F0 F1 F2 X R0 Hres H1 | F0 F1 F2 X Y G R0 Hres HLU H2 HG].
   - (* abstract type *)
-    destruct (no_junk O f n Hf) as [c [C [D' [-> [_ [Hc [HD' HC]]]]]]].
+    destruct (no_junk O f n Hf) as [c [C [D' [-> [Hc [HD' HC]]]]]].
     pose proof (eval_deterministic _ _ HD _ HD') as E; inversion E; subst; clear E.
     destruct (evaln_tagged_inv _ _ _ _ _ Hev) as [j [Hj Hcu]].
     exact (HO n D' HD' j C U0 R0 c u w HC HE Hc Hu (IH j Hj) Hcu).

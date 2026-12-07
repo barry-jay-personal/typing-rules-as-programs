@@ -1,9 +1,9 @@
-(** * Futamura probe 16, part B2: the light walk, sound with heights.
+(** * Futamura probe 16, part B2: the light bwalk, sound with heights.
 
-    [CWh R k]: the relation [CW] of the checked walk without its triage
+    [CWh R k]: the relation [CW] of the checked bwalk without its triage
     case, where each application computed by the static, pair and unfold
     rules is evaluated at a height of at most [k].  [opt_statrec_sound_h]: an
-    evaluation of the light walk of height [n <= k] lies in [CWh R k]. *)
+    evaluation of the light bwalk of height [n <= k] lies in [CWh R k]. *)
 
 From Stdlib Require Import String List Bool Lia Arith.
 From BigStep Require Import tree typing soundness functions updates fut_mix fut_mix_sound fut5_mix fut6_mix.
@@ -37,7 +37,7 @@ with CSWh : Combination -> Combination -> Combination -> Prop :=
 Scheme CWh_ind2 := Induction for CWh Sort Prop
 with CSWh_ind2 := Induction for CSWh Sort Prop.
 
-(** Forgetting the heights gives the relation of the checked walk. *)
+(** Forgetting the heights gives the relation of the checked bwalk. *)
 Lemma CWh_CW : forall O v w, CWh v w -> CW O R v w.
 Proof.
   intros O.
@@ -65,7 +65,7 @@ Proof.
     match goal with H : exists j, _ |- _ => destruct H as [j [Hj1 Hj]]; exists j; split; [lia|exact Hj] end.
 Qed.
 
-(** ** Inversion of the light walk *)
+(** ** Inversion of the light bwalk *)
 
 Local Opaque equal get_k1 read_Z rc rs shape_chk zshape_chk pair_comb get_tagged resv.
 Local Opaque zR pR iR kR simpR simp2R tri2 mixbR scR tcO chkT infer statrec_body.

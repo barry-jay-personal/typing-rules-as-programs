@@ -338,22 +338,22 @@ Proof. apply evaluation_preserves_typing, O_list_sound. Qed.
 
 Local Notation "t ':' T" := (infer O_list @ t ==> Sm T) (at level 70).
 
-Lemma list_tag_concrete : forall A, names_concrete A -> concreteb (list_tag (code A)) = true.
+Lemma list_tag_concrete : forall A, concreteb (list_tag (code A)) = true.
 Proof.
-  intros A HA; unfold list_tag; cbn [concreteb]; rewrite (code_concrete A HA).
+  intros A; unfold list_tag; cbn [concreteb]; rewrite (code_concrete A).
   assert (E : label_pair list_nm (code A) = false) by reflexivity. rewrite E; reflexivity.
 Qed.
 
-Theorem nil_typed : forall A, names_concrete A -> nil A : List A.
+Theorem nil_typed : forall A, nil A : List A.
 Proof.
-  intros A HA; eapply infer_tag; [apply list_tag_concrete, HA| |apply O_list_list|].
+  intros A; eapply infer_tag; [ |apply O_list_list|].
   - apply concrete_is_self_typed; reflexivity.
   - eapply app2; [apply guard_of_pair|apply lg_hit; auto].
 Qed.
 
-Theorem cons_typed : forall A x xs, names_concrete A -> x : A -> xs : List A -> cons A x xs : List A.
+Theorem cons_typed : forall A x xs, x : A -> xs : List A -> cons A x xs : List A.
 Proof.
-  intros A x xs HA Hx Hxs; eapply infer_tag; [apply list_tag_concrete, HA| |apply O_list_list|].
+  intros A x xs Hx Hxs; eapply infer_tag; [ |apply O_list_list|].
   - apply infer_fork; [reflexivity|apply concrete_is_self_typed; reflexivity| |reflexivity].
     apply infer_fork; [reflexivity|apply infer_leaf|apply pair_typed; [exact Hx|exact Hxs]|reflexivity].
   - eapply app2; [apply guard_of_pair|apply lg_hit; right; reflexivity].

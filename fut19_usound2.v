@@ -1,4 +1,4 @@
-(** * Futamura probe 19, part C3: the relation of the untagging walk. *)
+(** * Futamura probe 19, part C3: the relation of the untagging bwalk. *)
 
 From Stdlib Require Import String List Bool Lia Arith.
 From BigStep Require Import tree typing soundness rows functions updates fut_mix fut_mix_sound fut5_mix fut6_mix.
@@ -33,7 +33,7 @@ Scheme UWh_ind2 := Induction for UWh Sort Prop
 with USWh_ind2 := Induction for USWh Sort Prop.
 End H.
 
-(** ** Inversion of the untagging walk *)
+(** ** Inversion of the untagging bwalk *)
 
 Local Opaque equal get_k1 read_Z rc rs shape_chk zshape_chk pair_comb get_tagged resv.
 Local Opaque zR pR iR kR simpR simp2R tri2 mixbR scR tcO chkT infer usimpR ut.

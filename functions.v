@@ -331,15 +331,11 @@ Proof. apply evaluation_preserves_typing, O_fun_sound. Qed.
 Local Notation "t ':' T" := (infer O_fun @ t ==> Sm T) (at level 70).
 
 Theorem lam_typed : forall f F A B, f : F -> tp O_fun @ F @r A ==> Sm B ->
-  names_concrete A -> names_concrete B -> lam f A B : Fun A B.
+  lam f A B : Fun A B.
 Proof.
-  intros f F A B Hf HF HA HB; unfold lam, Fun.
-  eapply infer_tag; [|exact Hf|apply O_fun_fun|].
-  - assert (HL : label_pair (code A) (code B) = false)
-      by (destruct (label_pair (code A) (code B)) eqn:E; [destruct (label_pair_K1 _ _ E) as [m Em];
-          exfalso; exact (code_not_K1 B m Em)|reflexivity]).
-    unfold fun_tag; cbn [concreteb]; rewrite (code_concrete A HA), (code_concrete B HB), HL; reflexivity.
-  - eapply app2; [apply guard_of_pair|apply fun_guard_hit; exact HF].
+  intros f F A B Hf HF; unfold lam, Fun.
+  eapply infer_tag; [exact Hf|apply O_fun_fun|].
+  eapply app2; [apply guard_of_pair|apply fun_guard_hit; exact HF].
 Qed.
 
 
@@ -437,10 +433,9 @@ Qed.
 Theorem Fun_elim : forall A B, tp O_fun @ Fun A B @r A ==> Sm B.
 Proof. intros A B; eapply tp_abs; [apply O_fun_fun|apply elim_of_fwd, fun_elim_hit]. Qed.
 
-Theorem Fun_elim_inv : forall A B X W, names_concrete A -> names_concrete B ->
-  tp O_fun @ Fun A B @r X ==> Sm W -> X = A /\ W = B.
+Theorem Fun_elim_inv : forall A B X W, tp O_fun @ Fun A B @r X ==> Sm W -> X = A /\ W = B.
 Proof.
-  intros A B X W HA HB H; apply tp_inv in H; inversion H; subst;
+  intros A B X W H; apply tp_inv in H; inversion H; subst;
     try (match goal with H' : label_of _ = None |- _ => cbn in H'; discriminate end).
   match goal with H1 : O_fun @ _ @r _ ==> Sm ?D |- _ =>
     pose proof (eval_deterministic _ _ H1 _ (O_fun_fun (Fk (code A) (code B)))) as E; inversion E; subst end.
@@ -451,17 +446,17 @@ Qed.
 
 (** Applying a lambda program to an argument of its domain is typed. *)
 Theorem lam_app_typed : forall f F A B a, infer O_fun @ f ==> Sm F -> tp O_fun @ F @r A ==> Sm B ->
-  names_concrete A -> names_concrete B -> infer O_fun @ a ==> Sm A ->
+  infer O_fun @ a ==> Sm A ->
   infer_expression O_fun @ (lam f A B @ a) ==> Sm B.
 Proof.
-  intros f F A B a Hf HF HA HB Ha.
+  intros f F A B a Hf HF Ha.
   eapply ie_fork; [apply ie_stem; eapply lam_typed; eassumption|apply ie_stem; exact Ha|apply Fun_elim].
 Qed.
 
 (** Empty has no values. *)
 Theorem Empty_no_values : forall v, ~ (v : Empty).
 Proof.
-  intros v H; destruct (no_junk O_fun v empty_nm H) as [f [F [D [_ [_ [_ [HD HG]]]]]]].
+  intros v H; destruct (no_junk O_fun v empty_nm H) as [f [F [D [_ [_ [HD HG]]]]]].
   pose proof (eval_deterministic _ _ HD _ (O_fun_static empty_nm D_empty eq_refl)) as E; inversion E; subst.
   destruct (app2_inv _ _ _ _ HG) as [g [Hg HC]].
   pose proof (eval_deterministic _ _ Hg _ (guard_of_pair _ _)) as ->.

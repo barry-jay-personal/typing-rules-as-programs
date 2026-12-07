@@ -149,21 +149,17 @@ Proof. intros A; eapply tp_abs; [apply FO_static; reflexivity|apply elim_of_fwd,
 
 Definition absurd (A : Combination) : Combination := lam (swap (code A)) Empty A.
 
-Theorem infer_absurd : forall A, names_concrete A -> infer FO @ absurd A ==> Sm (Fun Empty A).
+Theorem infer_absurd : forall A, infer FO @ absurd A ==> Sm (Fun Empty A).
 Proof.
-  intros A HA; unfold absurd, lam, Fun.
-  assert (HL : label_pair (code Empty) (code A) = false)
-    by (destruct (label_pair (code Empty) (code A)) eqn:E; [destruct (label_pair_K1 _ _ E) as [m Em];
-        exfalso; exact (code_not_K1 A m Em)|reflexivity]).
-  eapply infer_tag; [| |apply FO_fun|].
-  - unfold fun_tag; cbn [concreteb]; rewrite (code_concrete A HA), HL; reflexivity.
-  - apply concrete_is_self_typed; unfold swap; cbn; rewrite (code_concrete A HA).
+  intros A; unfold absurd, lam, Fun.
+  eapply infer_tag; [ |apply FO_fun|].
+  - apply concrete_is_self_typed; unfold swap; cbn; rewrite (code_concrete A).
     destruct (code A) as [| |[| |] m] eqn:E; try reflexivity; exfalso; exact (code_not_K1 A m E).
   - eapply app2; [apply guard_of_pair|apply fun_guard_hit].
     unfold swap; eapply tp_S2_fwd; [reflexivity|apply app_I|apply tp_K1_fwd|apply fun_type_app_Empty].
 Qed.
 
-Example FO_absurd_Nat : infer FO @ absurd Nat ==> Sm (Fun Empty Nat). Proof. apply infer_absurd; cbn; reflexivity. Qed.
+Example FO_absurd_Nat : infer FO @ absurd Nat ==> Sm (Fun Empty Nat). Proof. apply infer_absurd. Qed.
 
 (** ** Step 87: atoms are undeclared at [fun_ontology] too *)
 

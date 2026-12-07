@@ -80,32 +80,30 @@ Section QueryTriage.
 Variable O : Combination.
 Hypothesis HQ : forall r, concreteb r = true -> O @ query_tag r @r tp O ==> Sm (D_query r (tp O)).
 
-Lemma QQ_app : forall B X, names_concrete B -> tp O @ Query (Query B) @r X ==> Sm (Query B).
+Lemma QQ_app : forall B X, tp O @ Query (Query B) @r X ==> Sm (Query B).
 Proof using HQ.
-  intros B X HB; change (Query (Query B)) with (QQl (code B)); unfold QQl.
-  apply (Query_app_r_g O HQ); [cbn; rewrite (code_concrete B HB); reflexivity|cbn; reflexivity].
+  intros B X; rewrite QQl_Query; unfold QQl.
+  apply (Query_app_r_g O HQ); [cbn; rewrite (code_concrete B); reflexivity|cbn; rewrite (code_concrete B); reflexivity].
 Qed.
 
 (** On a fork with children [y] and [z] the triage carrier applies
     [g : Query[Query[B]]] to [y]: within the height [k], [AS(k)] gives the
     value of this application the type [Query[B]]. *)
-Theorem query_triage_reduct_typing : forall k j B g y Y h, names_concrete B ->
-  app_sound_upto O k -> j <= k ->
+Theorem query_triage_reduct_typing : forall k j B g y Y h, app_sound_upto O k -> j <= k ->
   infer O @ g ==> Sm (Query (Query B)) -> infer O @ y ==> Sm Y -> evaln j (g @ y) h ->
   infer O @ h ==> Sm (Query B).
 Proof using HQ.
-  intros k j B g y Y h HB Hk Hj Hg Hy Hh.
-  exact (Hk j g y h _ Y _ Hj Hh Hg Hy (QQ_app B Y HB)).
+  intros k j B g y Y h Hk Hj Hg Hy Hh.
+  exact (Hk j g y h _ Y _ Hj Hh Hg Hy (QQ_app B Y)).
 Qed.
 
 (** ... and then applies that value to [z]: the result has type [B]. *)
-Theorem query_one_level_value_typing : forall k B b s g t y z U w, names_concrete B ->
-  app_sound_upto O k ->
+Theorem query_one_level_value_typing : forall k B b s g t y z U w, app_sound_upto O k ->
   infer O @ g ==> Sm (Query (Query B)) -> infer O @ Fk y z ==> Sm U -> tag_of (Fk y z) = None ->
   evaln k ('wait3[tq_body, b, s, Fk g t] @ Fk y z) w ->
   infer O @ w ==> Sm B.
 Proof using HQ.
-  intros k B b s g t y z U w HB Hk Hg Hv Hn Hw.
+  intros k B b s g t y z U w Hk Hg Hv Hn Hw.
   destruct (tq_inv_h _ _ _ _ _ _ _ Hw) as
     [[c' [n' [h [j1 [j2 [E _]]]]]]|[[E _]|[[y' [j [E _]]]|[y' [z' [h [j1 [j2 [E [_ [Hj1 [Hj2 [Hk1 Hk2]]]]]]]]]]]]];
     [rewrite E in Hn; cbn in Hn; discriminate|discriminate|discriminate|].
@@ -113,10 +111,10 @@ Proof using HQ.
   apply infer_inv in Hv; inversion Hv as [| | |u1 u2 Y Z _ Hy Hz _]; subst;
     [match goal with H : tag_of _ = None |- _ => cbn in H; discriminate H end|].
   assert (Hh : infer O @ h ==> Sm (Query B))
-    by (eapply query_triage_reduct_typing; [exact HB|exact Hk| |exact Hg|exact Hy|exact Hj1]; lia).
+    by (eapply query_triage_reduct_typing; [exact Hk| |exact Hg|exact Hy|exact Hj1]; lia).
   eapply Hk; [|exact Hj2|exact Hh|exact Hz|].
   - lia.
-  - apply (Query_app_r_g O HQ); [apply code_concrete, HB|apply decode_code].
+  - apply (Query_app_r_g O HQ); [apply code_concrete|apply decode_code].
 Qed.
 End QueryTriage.
 

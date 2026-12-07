@@ -1,4 +1,4 @@
-(** * Futamura probe 11, part B3: soundness of the walk (induction).
+(** * Futamura probe 11, part B3: soundness of the bwalk (induction).
 
     [branch_statrec_sound]: if [branch_statrec R @ v => w] then [WALK R v w].  The proof is
     fut6_sound1/2.v with each rule guarded by its flag: induction on the
@@ -65,7 +65,7 @@ Proof. intros R v w H; destruct (eval_evaln _ _ H) as [k Hk]; exact (branch_stat
 Theorem branch_statrec_iff_spec : forall R v w, branch_statrec R @ v ==> w <-> WALK R v w.
 Proof. intros R v w; split; [apply branch_statrec_sound_eval|apply branch_statrec_complete]. Qed.
 
-(** ** Every walk is an optimiser *)
+(** ** Every bwalk is an optimiser *)
 
 Theorem branch_statrec_optimiser : forall R, optimiser (branch_statrec R).
 Proof. intros R p q u v H; exact (branch_statrec_ext R p q (branch_statrec_sound_eval R p q H) u v). Qed.

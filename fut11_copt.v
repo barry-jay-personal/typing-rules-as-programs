@@ -2,7 +2,7 @@
 
     [opt_cwalk R = opt_by (cwalk OP R)], one for each set [R] of MIX
     rules, is a member of [Optimise] and a typed optimiser outright.
-    On power, the checked walk with all four rules gives the residual,
+    On power, the checked bwalk with all four rules gives the residual,
     as the unchecked one does. *)
 
 From Stdlib Require Import String List Bool Lia Arith.

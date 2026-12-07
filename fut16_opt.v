@@ -17,7 +17,7 @@ Definition optim_statrec (R : rules) : Combination := 'tagged[carrierL (opt_stat
 Theorem optim_statrec_typed : forall R, infer OL @ optim_statrec R ==> Sm OptimiseL.
 Proof.
   intros R; unfold optim_statrec, OptimiseL; eapply infer_tag;
-    [reflexivity|apply concrete_is_self_typed, carrierL_concrete|apply OL_optim|].
+    [apply concrete_is_self_typed, carrierL_concrete|apply OL_optim|].
   eapply app2; [apply guard_of_pair|apply guardL_hit].
 Qed.
 

@@ -125,12 +125,7 @@ Lemma Query_app_r : forall r B U, concreteb r = true -> decode r = Some B ->
   tp O_q @ 'label[query_tag r] @r U ==> Sm B.
 Proof. intros r B U Hr H; eapply tp_abs; [apply O_q_query; exact Hr|apply elim_of_fwd, qe_fwd; exact H]. Qed.
 
-Theorem Query_app : forall B U, names_concrete B -> tp O_q @ Query B @r U ==> Sm B.
-Proof. intros B U HB; apply Query_app_r; [apply code_concrete, HB|apply decode_code]. Qed.
+Theorem Query_app : forall B U, tp O_q @ Query B @r U ==> Sm B.
+Proof. intros B U; apply Query_app_r; [apply code_concrete|apply decode_code]. Qed.
 
-Lemma Fk_name_concrete : forall O g h c, infer O @ g ==> Sm ('label[Fk h c]) -> concreteb c = true.
-Proof.
-  intros O g h c H; destruct (no_junk O g _ H) as [f [F [D [_ [Hn _]]]]].
-  cbn in Hn; apply andb_prop in Hn as [_ Hc]; exact Hc.
-Qed.
 

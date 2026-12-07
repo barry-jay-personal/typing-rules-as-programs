@@ -16,7 +16,7 @@ Theorem function_declaration_sound : forall O r, decl_sound_by_typing O (Fk fun_
 Proof. exact fun_decl_sound_by_typing. Qed.
 
 Theorem infer_lam_fun : forall f F A B, infer O_fun @ f ==> Sm F -> tp O_fun @ F @r A ==> Sm B ->
-  names_concrete A -> names_concrete B -> infer O_fun @ lam f A B ==> Sm (Fun A B).
+  infer O_fun @ lam f A B ==> Sm (Fun A B).
 Proof. exact lam_typed. Qed.
 
 Theorem salary_bill_department_2025 : salary_bill @ department_example ==> numeral 171.

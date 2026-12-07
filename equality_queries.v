@@ -19,7 +19,7 @@ From BigStep Require Import tree typing soundness rows identifiers booleans func
 Open Scope string_scope.
 Set Default Proof Using "Type".
 
-Local Opaque equal decode_p get_l get_r get_s get_par is_concrete isK.
+Local Opaque equal decode_p code_p get_l get_r get_s get_par is_concrete isK.
 Local Notation PO := paper_ontology.
 
 Ltac by_runE := apply (runp_sound 40); vm_compute; reflexivity.
@@ -126,12 +126,13 @@ Proof.
   intros y z h w E H1 H2; apply wait3_eval; unfold tq_body; pose proof (get_tagged_spec (Fk y z)) as HG; rewrite E in HG.
   pose proof Hgl; pose proof Hgr. ev2.
 Qed.
-Lemma tq_tag : forall c n h w, t @ c ==> h -> h @ n ==> w ->
+Lemma tq_tag : forall c n h w, t @ c ==> h -> h @ code ('label[n]) ==> w ->
   'wait3[tq_body, b, s, Fk g t] @ 'tagged[c,n] ==> w.
 Proof.
   intros c n h w H1 H2; apply wait3_eval; unfold tq_body; pose proof (get_tagged_spec ('tagged[c,n])) as HG;
   rewrite tag_of_tagged in HG.
-  pose proof Hgl; pose proof Hgr; pose proof (get_l_fk c n) as Hl2; pose proof (get_r_fk c n) as Hr2. ev2.
+  pose proof Hgl; pose proof Hgr; pose proof (get_l_fk c n) as Hl2; pose proof (get_r_fk c n) as Hr2.
+  pose proof (code_p_eval ('label[n])) as Hcp. ev2.
 Qed.
 End TQ.
 Definition te_step : Combination := Eval vm_compute in
@@ -208,7 +209,7 @@ Lemma tq_query_spec : forall b s g t tg y w,
   (y = Lf -> b = w) ->
   (forall y1, y = Sm y1 -> s @ y1 ==> w) ->
   (forall y1 y2, y = Fk y1 y2 -> tag_of (Fk y1 y2) = None -> g @ y1 @r y2 ==> w) ->
-  (forall c n, y = 'tagged[c,n] -> t @ c @r n ==> w) ->
+  (forall c n, y = 'tagged[c,n] -> t @ c @r code ('label[n]) ==> w) ->
   'tagged['wait3[tq_body, b, s, Fk g t], tg] @ y ==> w.
 Proof.
   intros b s g t tg y w HL HS HF HT; apply tagged_eval.
@@ -224,10 +225,18 @@ Qed.
 Lemma KKff_2 : forall y1 y2, KKff @ y1 @r y2 ==> ff.
 Proof. intros; eapply app2; [apply Kq_fwd|apply Kq_fwd]. Qed.
 
-Theorem typed_equal_spec : forall x, exists q, typed_equal @ x ==> q /\ forall y, q @ y ==> eqv x y.
+Definition te_spec (x : Combination) : Prop := exists q, typed_equal @ x ==> q /\ forall y, q @ y ==> eqv x y.
+
+(** One step of the specification: it holds at [x] when it holds at the
+    children of [x], where the children of a tag [tagged[c,n]] are [c] and
+    the code of its type [label[n]], as the triage query passes them. *)
+Lemma typed_equal_step : forall x,
+  (forall x1, x = Sm x1 -> te_spec x1) ->
+  (forall x1 x2, x = Fk x1 x2 -> tag_of (Fk x1 x2) = None -> te_spec x1 /\ te_spec x2) ->
+  (forall c n, x = 'tagged[c,n] -> te_spec c /\ te_spec (code ('label[n]))) ->
+  te_spec x.
 Proof.
-  intros x; remember (tsize x) as m eqn:Em; revert x Em.
-  induction m as [m IH] using lt_wf_ind; intros x Em.
+  intros x IHS IHF IHT; unfold te_spec.
   assert (Hunf : forall v, te_step @ x ==> v -> typed_equal @ x ==> v)
     by (intros v Hv; eapply (rec_query_unfold QB eq_body ('K1 kq_ff)); [exact te_body_eval|exact Hv]).
   rewrite te_step_shape in Hunf.
@@ -240,7 +249,7 @@ Proof.
     + intros y1 y2 -> _; replace (eqv Lf (Fk y1 y2)) with ff by neqv; apply KKff_2.
     + intros c n ->; replace (eqv Lf ('tagged[c,n])) with ff by neqv; apply KKff_2.
   - (* stem *)
-    destruct (IH (tsize x1) ltac:(cbn in Em; lia) x1 eq_refl) as [q1 [Hq1 Hs1]].
+    destruct (IHS x1 eq_refl) as [q1 [Hq1 Hs1]].
     exists (stemQ q1); split.
     + apply Hunf, tagged_eval, tq_stem. unfold SR; apply tagged_eval.
       eapply S2_fwd; [apply Kq_fwd|exact Hq1|apply stem_test_eval].
@@ -252,9 +261,8 @@ Proof.
       * intros c n ->; replace (eqv (Sm x1) ('tagged[c,n])) with ff by neqv; apply KKff_2.
   - destruct (tag_of (Fk x1 x2)) as [[c n]|] eqn:Ex.
     + (* tag *)
-      apply tag_of_some in Ex. rewrite Ex in Em, Hunf |- *.
-      destruct (IH (tsize c) ltac:(cbn in Em; lia) c eq_refl) as [q1 [Hq1 Hs1]].
-      destruct (IH (tsize n) ltac:(cbn in Em; lia) n eq_refl) as [q2 [Hq2 Hs2]].
+      apply tag_of_some in Ex. rewrite Ex in IHT, Hunf |- *.
+      destruct (IHT c n eq_refl) as [[q1 [Hq1 Hs1]] [q2 [Hq2 Hs2]]].
       destruct (app2_inv _ _ _ _ (tag_test_eval q1 q2)) as [f [Hf Hf2]].
       destruct (app2_inv _ _ _ _ (h_tag_eval typed_equal q1 f Hf)) as [h [Hh Hh2]].
       exists (tagQ q1 q2); split.
@@ -269,14 +277,14 @@ Proof.
            unfold eqv; destruct combination_eq_dec as [E|]; [|reflexivity].
            rewrite <- E, tag_of_tagged in Ey; discriminate.
         -- intros c' n' ->.
-           replace (eqv ('tagged[c,n]) ('tagged[c',n'])) with (andv (eqv c c') (eqv n n')).
+           replace (eqv ('tagged[c,n]) ('tagged[c',n'])) with (andv (eqv c c') (eqv (code ('label[n])) (code ('label[n'])))).
            ++ apply PQ_spec; [apply Hs1|apply Hs2|apply eqv_bool].
-           ++ unfold andv, eqv. destruct (combination_eq_dec c c'), (combination_eq_dec n n');
+           ++ unfold andv, eqv. destruct (combination_eq_dec c c'), (combination_eq_dec (code ('label[n])) (code ('label[n']))) as [Ec|Ec];
+                try (apply code_inj in Ec; inversion Ec; subst);
                 repeat destruct combination_eq_dec; subst; try congruence;
                 match goal with H : 'tagged[_,_] = 'tagged[_,_] |- _ => inversion H; subst; congruence end.
     + (* untagged fork *)
-      destruct (IH (tsize x1) ltac:(cbn in Em; lia) x1 eq_refl) as [q1 [Hq1 Hs1]].
-      destruct (IH (tsize x2) ltac:(cbn in Em; lia) x2 eq_refl) as [q2 [Hq2 Hs2]].
+      destruct (IHF x1 x2 eq_refl Ex) as [[q1 [Hq1 Hs1]] [q2 [Hq2 Hs2]]].
       destruct (app2_inv _ _ _ _ (fork_test_eval q1 q2)) as [f [Hf Hf2]].
       destruct (app2_inv _ _ _ _ (h_fork_eval typed_equal q1 f Hf)) as [h [Hh Hh2]].
       exists (forkQ q1 q2); split.
@@ -294,6 +302,26 @@ Proof.
         -- intros c n ->. replace (eqv (Fk x1 x2) ('tagged[c,n])) with ff; [apply KKff_2|].
            unfold eqv; destruct combination_eq_dec as [E|]; [|reflexivity].
            rewrite E, tag_of_tagged in Ex; discriminate.
+Qed.
+
+(** At a concrete tree, which holds no tags. *)
+Lemma typed_equal_spec_concrete : forall x, concreteb x = true -> te_spec x.
+Proof.
+  induction x as [|x1 IH1|x1 IH1 x2 IH2]; intros Hc; apply typed_equal_step.
+  all: try (intros ? E; discriminate E); try (intros ? ? E; discriminate E); try (intros ? ? E; discriminate E).
+  - intros y E; inversion E; subst; apply IH1; exact Hc.
+  - intros y1 y2 E _; inversion E; subst. destruct (concrete_Fk _ _ Hc) as [_ [H1 H2]]; split; auto.
+  - intros c n E; exfalso. pose proof (concrete_no_tag _ _ Hc) as Ht; rewrite E, tag_of_tagged in Ht; discriminate.
+Qed.
+
+Theorem typed_equal_spec : forall x, exists q, typed_equal @ x ==> q /\ forall y, q @ y ==> eqv x y.
+Proof.
+  intros x; remember (tsize x) as m eqn:Em; revert x Em.
+  induction m as [m IH] using lt_wf_ind; intros x Em; apply typed_equal_step.
+  - intros x1 ->; subst m; apply (IH (tsize x1)); [cbn; lia|reflexivity].
+  - intros x1 x2 -> _; subst m; split; [apply (IH (tsize x1))|apply (IH (tsize x2))]; cbn; [lia|reflexivity|lia|reflexivity].
+  - intros c n ->; subst m; split; [apply (IH (tsize c)); [cbn; lia|reflexivity]|].
+    apply typed_equal_spec_concrete, code_concrete.
 Qed.
 
 Theorem typed_equal_eval : forall x y,

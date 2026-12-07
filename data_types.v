@@ -184,23 +184,23 @@ Proof. apply evaluation_preserves_typing, O_opt_sound. Qed.
 
 Local Notation "t ':' T" := (infer O_opt @ t ==> Sm T) (at level 70).
 
-Lemma opt_tag_concrete : forall A, names_concrete A -> concreteb (opt_tag (code A)) = true.
+Lemma opt_tag_concrete : forall A, concreteb (opt_tag (code A)) = true.
 Proof.
-  intros A HA; unfold opt_tag; cbn [concreteb]; rewrite (code_concrete A HA).
+  intros A; unfold opt_tag; cbn [concreteb]; rewrite (code_concrete A).
   assert (E : label_pair opt_nm (code A) = false) by reflexivity.
   rewrite E; reflexivity.
 Qed.
 
-Theorem none_typed : forall A, names_concrete A -> none A : Option A.
+Theorem none_typed : forall A, none A : Option A.
 Proof.
-  intros A HA; eapply infer_tag; [apply opt_tag_concrete, HA| |apply O_opt_opt|].
+  intros A; eapply infer_tag; [ |apply O_opt_opt|].
   - apply concrete_is_self_typed; reflexivity.
   - eapply app2; [apply guard_of_pair|apply og_hit; auto].
 Qed.
 
-Theorem some_typed : forall A a, names_concrete A -> a : A -> some A a : Option A.
+Theorem some_typed : forall A a, a : A -> some A a : Option A.
 Proof.
-  intros A a HA Ha; eapply infer_tag; [apply opt_tag_concrete, HA| |apply O_opt_opt|].
+  intros A a Ha; eapply infer_tag; [ |apply O_opt_opt|].
   - apply infer_fork; [reflexivity|apply concrete_is_self_typed; reflexivity| |reflexivity].
     apply infer_fork; [reflexivity|apply infer_leaf|exact Ha|reflexivity].
   - eapply app2; [apply guard_of_pair|apply og_hit; auto].
@@ -209,7 +209,7 @@ Qed.
 (** Empty has no values here either. *)
 Theorem Empty_no_values_opt : forall v, ~ (v : Empty).
 Proof.
-  intros v H; destruct (no_junk O_opt v empty_nm H) as [f [F [D [_ [_ [_ [HD HG]]]]]]].
+  intros v H; destruct (no_junk O_opt v empty_nm H) as [f [F [D [_ [_ [HD HG]]]]]].
   pose proof (eval_deterministic _ _ HD _ (O_opt_static empty_nm D_empty eq_refl)) as E; inversion E; subst.
   destruct (app2_inv _ _ _ _ HG) as [g [Hg HC]].
   pose proof (eval_deterministic _ _ Hg _ (guard_of_pair _ _)) as ->.
@@ -224,7 +224,7 @@ Proof. apply none_typed; cbn; reflexivity. Qed.
 Theorem some_Empty_untyped : forall a T, ~ (some Empty a : T).
 Proof.
   intros a T H.
-  apply infer_inv in H; inversion H as [| |f n F D _ Hf HD HG|u1 u2 U1 U2 Ht _ _ _]; subst.
+  apply infer_inv in H; inversion H as [| |f n F D Hf HD HG|u1 u2 U1 U2 Ht _ _ _]; subst.
   - pose proof (eval_deterministic _ _ HD _ (O_opt_opt (code Empty))) as E; inversion E; subst.
     destruct (app2_inv _ _ _ _ HG) as [g [Hg HC]].
     pose proof (eval_deterministic _ _ Hg _ (guard_of_pair _ _)) as ->.

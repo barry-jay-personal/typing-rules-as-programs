@@ -260,7 +260,7 @@ Qed.
 
 Lemma mk_update_typed_g : infer O @ mk_update ==> Sm ('label[mku_nm]).
 Proof using HM.
-  eapply infer_tag; [reflexivity|apply concrete_is_self_typed; reflexivity|exact HM|].
+  eapply infer_tag; [apply concrete_is_self_typed; reflexivity|exact HM|].
   eapply app2; [apply guard_of_pair|]. pose proof (guard1_spec ('tagger[update_nm]) ('tagger[update_nm])) as E.
   destruct (combination_eq_dec ('tagger[update_nm]) ('tagger[update_nm])) as [_|n]; [exact E|contradiction].
 Qed.
@@ -276,11 +276,11 @@ Ltac tpf := repeat first
   | (apply tp_stem; reflexivity)
   | apply tp_leaf_fwd ].
 
-Theorem update_at_typed : forall T f F, names_concrete T -> infer O @ f ==> Sm F ->
+Theorem update_at_typed : forall T f F, infer O @ f ==> Sm F ->
   tp O @ F @r T ==> Sm T -> infer O @ update_at T f ==> Sm Update.
 Proof using HO HM.
-  intros T f F HT Hf HF.
-  pose proof (code_self_typed O T HT) as HiT.
+  intros T f F Hf HF.
+  pose proof (code_self_typed O T) as HiT.
   pose proof mk_update_typed_g as Hmk.
   assert (Hb : infer O @ update_at_b T f ==> Sm (update_at_gen T ('label[mku_nm]) F))
     by (rewrite update_at_b_gen; unfold update_at_gen; build O).
@@ -289,7 +289,7 @@ Proof using HO HM.
   assert (Hc : infer O @ Z (update_at_b T f 'C 'tagger[update_nm]) ==>
                Sm (Z (update_at_gen T ('label[mku_nm]) F 'C 'tagger[update_nm])))
     by (unfold Z, self_apply, wait1; build O).
-  eapply infer_tag; [reflexivity|exact Hc|exact HO|].
+  eapply infer_tag; [exact Hc|exact HO|].
   eapply app2; [apply guard_of_pair|]. unfold upd_guard.
   eapply or_g_r; [apply guard1_miss; discriminate|reflexivity|].
   eapply or_g_r; [apply gch_miss; discriminate|reflexivity|].

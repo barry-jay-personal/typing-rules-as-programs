@@ -31,27 +31,26 @@ Qed.
 (** [gsp_hit_code] is in size_queries.v since step 89. *)
 
 Local Opaque gce_prog gne_prog le_prog lg_prog.
-Lemma gce_fwd : forall A n a, names_concrete A -> gce_prog @ n @r a @r (code A '* (A '* List A)) ==> Sm (List A).
+Lemma gce_fwd : forall A n a, gce_prog @ n @r a @r (code A '* (A '* List A)) ==> Sm (List A).
 Proof.
-  intros A n a HA. Local Transparent gce_prog. unfold gce_prog. Local Opaque gce_prog.
-  pose proof (is_concrete_bt (code A)) as Hc; rewrite (code_concrete A HA) in Hc; cbn [bt] in Hc.
+  intros A n a. Local Transparent gce_prog. unfold gce_prog. Local Opaque gce_prog.
+  pose proof (is_concrete_bt (code A)) as Hc; rewrite (code_concrete A) in Hc; cbn [bt] in Hc.
   pose proof (decode_p_code A) as Hd. pose proof (equal_eq (code A '* (A '* List A))) as He.
   unfold List, list_tag.
   split2; evaluate2; repeat first [eassumption | apply get_l_spec | apply get_r_spec | apply get_s_spec
     | apply equal_eval | progress cbn [left_of right_of stem_of] | progress evaluate2].
 Qed.
-Lemma type_app_gen_cons : forall A, names_concrete A ->
-  tp PO @ 'label[gen_cons_nm] @r (code A '* (A '* List A)) ==> Sm (List A).
-Proof. intros A HA; eapply tp_abs; [apply PO_static; reflexivity|apply elim_of_fwd, gce_fwd, HA]. Qed.
+Lemma type_app_gen_cons : forall A, tp PO @ 'label[gen_cons_nm] @r (code A '* (A '* List A)) ==> Sm (List A).
+Proof. intros A; eapply tp_abs; [apply PO_static; reflexivity|apply elim_of_fwd, gce_fwd]. Qed.
 
-Lemma gne_fwd : forall A n a, names_concrete A -> gne_prog @ n @r a @r code A ==> Sm (List A).
+Lemma gne_fwd : forall A n a, gne_prog @ n @r a @r code A ==> Sm (List A).
 Proof.
-  intros A n a HA. Local Transparent gne_prog. unfold gne_prog. Local Opaque gne_prog.
-  pose proof (is_concrete_bt (code A)) as Hc; rewrite (code_concrete A HA) in Hc; cbn [bt] in Hc.
+  intros A n a. Local Transparent gne_prog. unfold gne_prog. Local Opaque gne_prog.
+  pose proof (is_concrete_bt (code A)) as Hc; rewrite (code_concrete A) in Hc; cbn [bt] in Hc.
   pose proof (decode_p_code A) as Hd. unfold List, list_tag. ev2.
 Qed.
-Lemma type_app_gen_nil : forall A, names_concrete A -> tp PO @ 'label[gen_nil_nm] @r code A ==> Sm (List A).
-Proof. intros A HA; eapply tp_abs; [apply PO_static; reflexivity|apply elim_of_fwd, gne_fwd, HA]. Qed.
+Lemma type_app_gen_nil : forall A, tp PO @ 'label[gen_nil_nm] @r code A ==> Sm (List A).
+Proof. intros A; eapply tp_abs; [apply PO_static; reflexivity|apply elim_of_fwd, gne_fwd]. Qed.
 
 Lemma le_fwd : forall r A n a B S, decode r = Some A -> a @ S @r (A '* 'label[Fk list_nm r]) ==> Sm B ->
   'wait[le_prog, r] @ n @r a @r (B '* S) ==> Sm B.
@@ -81,12 +80,12 @@ Ltac tps := repeat first
   | apply type_app_mk_nat
   | apply type_app_Bool
   | apply type_app_Update
-  | (apply type_app_gen_cons; assumption)
-  | (apply type_app_gen_nil; assumption)
+  | apply type_app_gen_cons
+  | apply type_app_gen_nil
   | apply type_app_List
   | (apply (mku_app PO PO_mku); unfold upd_guard;
        first [ (eapply or_g_r; [apply guard1_miss; discriminate|reflexivity|];
-                eapply or_g_r; [apply gch_miss; discriminate|reflexivity|]; apply or_g_l; eapply gsp_hit_code; [vm_compute; reflexivity|])
+                eapply or_g_r; [apply gch_miss; discriminate|reflexivity|]; apply or_g_l; eapply gsp_hit_code; [first [vm_compute; reflexivity | (cbn; repeat progress (rewrite ?decode_code, ?code_concrete; cbn); reflexivity)]|])
              | (eapply or_g_r; [apply guard1_miss; discriminate|reflexivity|];
                 eapply or_g_r; [apply gch_miss; discriminate|reflexivity|];
                 eapply or_g_r; [apply gsp_miss_Z|reflexivity|apply gfx_hit]) ])
@@ -112,64 +111,53 @@ Lemma infer_mapR : infer PO @ mapR ==> Sm T_map. Proof. by_runP2. Qed.
 
 Section ListPoly.
 Variable A : Combination.
-Hypothesis HA : names_concrete A.
-
 Lemma append_type_app : tp PO @ T_app @r (code A '* (List A '* List A)) ==> Sm (List A).
-Proof using HA. unfold T_app; tps. Qed.
+Proof. unfold T_app; tps. Qed.
 
 Theorem reverse_polymorphic : tp PO @ T_rev @r (code A '* List A) ==> Sm (List A).
-Proof using HA. unfold T_rev; tps. Qed.
+Proof. unfold T_rev; tps. Qed.
 
 Theorem length_polymorphic : tp PO @ T_len @r (code A '* List A) ==> Sm Nat.
-Proof using HA. unfold T_len; tps. Qed.
+Proof. unfold T_len; tps. Qed.
 
 Variable B F : Combination.
-Hypothesis HB : names_concrete B.
 Hypothesis HF : tp PO @ F @r A ==> Sm B.
 
 Lemma map_type_app : tp PO @ T_map @r (code A '* (code B '* (F '* List A))) ==> Sm (List B).
-Proof using HA HB HF. unfold T_map; tps. Qed.
+Proof using HF. unfold T_map; tps. Qed.
 End ListPoly.
 
 (** Step 87: the paper's statements, with the inferred type and its
     type applications in one Theorem. *)
 Theorem append_polymorphic : exists T, infer PO @ appendR ==> Sm T /\
-  forall A, names_concrete A -> tp PO @ T @r (code A '* (List A '* List A)) ==> Sm (List A).
+  forall A, tp PO @ T @r (code A '* (List A '* List A)) ==> Sm (List A).
 Proof. exists T_app; split; [exact infer_appendR|exact append_type_app]. Qed.
 
 Theorem map_polymorphic : exists T, infer PO @ mapR ==> Sm T /\
-  forall A B F, names_concrete A -> names_concrete B -> tp PO @ F @r A ==> Sm B ->
+  forall A B F, tp PO @ F @r A ==> Sm B ->
     tp PO @ T @r (code A '* (code B '* (F '* List A))) ==> Sm (List B).
 Proof.
   exists T_map; split; [exact infer_mapR|].
-  intros A B F HA HB HF; exact (map_type_app A HA B F HB HF).
+  intros A B F HF; exact (map_type_app A B F HF).
 Qed.
 
-(** The element type of a typed list has concrete names. *)
-Lemma list_type_names : forall O xs A, infer O @ xs ==> Sm (List A) -> names_concrete A.
-Proof.
-  intros O xs A H; apply code_concrete_inv. unfold List in H.
-  destruct (no_junk O xs _ H) as [f [F [D [_ [Hn _]]]]].
-  unfold list_tag in Hn; cbn in Hn; exact Hn.
-Qed.
 
 Theorem infer_append_application : forall A xs ys,
   infer PO @ xs ==> Sm (List A) -> infer PO @ ys ==> Sm (List A) ->
   infer_expression PO @ (appendR @ (code A '* (xs '* ys))) ==> Sm (List A).
 Proof.
-  intros A xs ys Hx Hy; pose proof (list_type_names _ _ _ Hx) as HA.
+  intros A xs ys Hx Hy.
   assert (Hq : infer PO @ (code A '* (xs '* ys)) ==> Sm (code A '* (List A '* List A)))
-    by (apply pair_typed; [apply code_self_typed, HA|apply pair_typed; assumption]).
-  eapply ie_fork; [apply ie_stem, infer_appendR|apply ie_stem, Hq|apply append_type_app, HA].
+    by (apply pair_typed; [apply code_self_typed|apply pair_typed; assumption]).
+  eapply ie_fork; [apply ie_stem, infer_appendR|apply ie_stem, Hq|apply append_type_app].
 Qed.
 
-Theorem infer_map_application : forall A B f F xs, names_concrete B ->
-  infer PO @ f ==> Sm F -> tp PO @ F @r A ==> Sm B -> infer PO @ xs ==> Sm (List A) ->
+Theorem infer_map_application : forall A B f F xs, infer PO @ f ==> Sm F -> tp PO @ F @r A ==> Sm B -> infer PO @ xs ==> Sm (List A) ->
   infer_expression PO @ (mapR @ (code A '* (code B '* (f '* xs)))) ==> Sm (List B).
 Proof.
-  intros A B f F xs HB Hf HF Hx; pose proof (list_type_names _ _ _ Hx) as HA.
+  intros A B f F xs Hf HF Hx.
   assert (Hq : infer PO @ (code A '* (code B '* (f '* xs))) ==> Sm (code A '* (code B '* (F '* List A))))
-    by (apply pair_typed; [apply code_self_typed, HA|apply pair_typed; [apply code_self_typed, HB|apply pair_typed; assumption]]).
+    by (apply pair_typed; [apply code_self_typed|apply pair_typed; [apply code_self_typed|apply pair_typed; assumption]]).
   eapply ie_fork; [apply ie_stem, infer_mapR|apply ie_stem, Hq|apply map_type_app; assumption].
 Qed.
 

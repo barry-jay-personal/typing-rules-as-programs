@@ -1,12 +1,12 @@
-(** * Futamura probe 12: power through the walk, as numbered theorems.
+(** * Futamura probe 12: power through the bwalk, as numbered theorems.
 
     Barry (2026-11-24): "use the one without pairs" (the staged curried
     power of paper_fut2 Section 4, until now only in a scratch file), and
-    add walk theorems for power.
+    add bwalk theorems for power.
 
     [spower] is the staged power: the case on [n] comes before [\x], and
     bracket abstraction lifts the recursive call [r m] out of [\x].
-    [spower @ 3] evaluates the recursion and gives [sp3]; the walk over
+    [spower @ 3] evaluates the recursion and gives [sp3]; the bwalk over
     static and eta then removes the one eta redex and gives [residual]. *)
 
 From Stdlib Require Import String List Bool.

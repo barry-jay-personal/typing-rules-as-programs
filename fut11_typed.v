@@ -29,7 +29,7 @@ Proof.
   intros c r c2 Tp Hv Hc2 Hg.
   apply infer_inv in Hv; inversion Hv; subst;
     [|match goal with E : tag_of _ = None |- _ => cbn in E; discriminate E end].
-  eapply infer_tag; [assumption|apply concrete_is_self_typed, Hc2|apply OP_fun|].
+  eapply infer_tag; [apply concrete_is_self_typed, Hc2|apply OP_fun|].
   eapply app2; [apply guard_of_pair|exact Hg].
 Qed.
 
@@ -52,7 +52,7 @@ Proof.
   intros o [_ H] p q Hp Hq; apply H, opt_by_untagged; assumption.
 Qed.
 
-(** ** walk R_mix is not typed at untagged programs *)
+(** ** bwalk R_mix is not typed at untagged programs *)
 
 Lemma ex_branch_typed_OP : infer OP @ ex_branch ==> Sm ex_branch.
 Proof. apply concrete_is_self_typed; vm_compute; reflexivity. Qed.

@@ -328,7 +328,7 @@ Proof. apply infer_self_typed, paper_ontology_concrete. Qed.
 Lemma undeclared_no_value : forall O n v, (forall D, ~ (O @ n @r tp O ==> Sm D)) ->
   ~ (infer O @ v ==> Sm ('label[n])).
 Proof.
-  intros O n v Hn H; destruct (no_junk O v n H) as [f [F [D [_ [_ [_ [HD _]]]]]]].
+  intros O n v Hn H; destruct (no_junk O v n H) as [f [F [D [_ [_ [HD _]]]]]].
   exact (Hn D HD).
 Qed.
 
@@ -368,7 +368,7 @@ Qed.
 Lemma nothing_no_value : forall n v, lookup P_rows n = Some (('K1 'KI) '* refuse_elim) \/ n = empty_nm ->
   ~ (infer PO @ v ==> Sm ('label[n])).
 Proof.
-  intros n v Hn H; destruct (no_junk PO v n H) as [f [F [D [_ [_ [_ [HD HG]]]]]]].
+  intros n v Hn H; destruct (no_junk PO v n H) as [f [F [D [_ [_ [HD HG]]]]]].
   destruct (app2_inv _ _ _ _ HG) as [g [Hg HC]].
   assert (E : exists e, D = ('K1 'KI) '* e).
   { destruct Hn as [HL| ->].
@@ -422,10 +422,10 @@ Proof.
   apply sum_fam_mksum, Hr.
 Qed.
 
-Theorem paper_inleft_typed : forall A B a, names_concrete A -> names_concrete B -> infer PO @ a ==> Sm A ->
+Theorem paper_inleft_typed : forall A B a, infer PO @ a ==> Sm A ->
   infer PO @ inleft A B a ==> Sm (Sum A B).
 Proof. apply inleft_typed, PO_sum. Qed.
-Theorem paper_inright_typed : forall A B b, names_concrete A -> names_concrete B -> infer PO @ b ==> Sm B ->
+Theorem paper_inright_typed : forall A B b, infer PO @ b ==> Sm B ->
   infer PO @ inright A B b ==> Sm (Sum A B).
 Proof. apply inright_typed, PO_sum. Qed.
 Theorem paper_type_app_Sum : forall A B F G C, tp PO @ F @r A ==> Sm C -> tp PO @ G @r B ==> Sm C ->

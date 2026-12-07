@@ -1,7 +1,7 @@
 (** * Step 82 (stage 1): typing rules as programs, with labels as abstract types.
 
     Self-typing: a concrete (label-free) value [c] has type [c].  The
-    abstract type named by a concrete name [n] is the label
+    abstract type named by a name [n] (any tree) is the label
     [label[n] = S2[K, K1 n]]; a typed value is a tag
     [tagged[f,n] = f o label[n]], whose type is [label[n]] when the
     ontology's guard at [n] admits the type of [f].  A bare label has no
@@ -32,11 +32,9 @@
 
         Lf            => Sm Lf
         Sm u          => let Sm U = infer u in Sm (Sm U)
-        tagged[f,n]   => if n is concrete then
-                           let Sm F = infer f in
-                           let Sm D = O @ n @ tp in
-                           if guard_of D @ F == K then Sm label[n] else Lf
-                         else Lf
+        tagged[f,n]   => let Sm F = infer f in
+                         let Sm D = O @ n @ tp in
+                         if guard_of D @ F == K then Sm label[n] else Lf
         Fk u1 u2      => let Sm U1 = infer u1 in let Sm U2 = infer u2 in
                          (Sm U1) # U2
 
@@ -378,17 +376,14 @@ Definition tp_body : Combination := Eval cbn -[get_label ord_cl abs_cl] in to_tr
 Definition tp : Combination := Z tp_body.
 
 (** The tag clause of inference, given the parts [f] and [n] of the tag. *)
-Definition tag_cl : Combination := Eval cbn -[is_concrete isK guard_of tp] in to_tree
+Definition tag_cl : Combination := Eval cbn -[isK guard_of tp] in to_tree
   (star "f" (star "n" (star "r"
-    (op is_concrete @@ Ref "n"
-       @@ star "r2" (''onStem1 (star "F" (''onStem1 (star "D"
+    (''onStem1 (star "F" (''onStem1 (star "D"
                (op isK @@ (op guard_of @@ Ref "D" @@ Ref "F")
                   @@ (Val Lf @@ (Val Lf @@ (Val Lf @@ Val 'K) @@ (Val 'K @@ Ref "n")))
                   @@ Val Lf))
              @@ (op O @@ Ref "n" @@ Val tp)))
-          @@ (Ref "r2" @@ Ref "f"))
-       @@ Val ('K1 Lf)
-       @@ Ref "r")))).
+          @@ (Ref "r" @@ Ref "f"))))).
 
 (** The plain fork clause of inference. *)
 Definition plain_cl : Combination := Eval cbn -[tp] in to_tree
@@ -602,19 +597,15 @@ Proof.
 Qed.
 
 Lemma tag_cl_inv : forall f n r T, tag_cl O @ f @r n @r r ==> Sm T ->
-  concreteb n = true /\ T = 'label[n] /\
+  T = 'label[n] /\
   exists F D, r @ f ==> Sm F /\ O @ n @r tp O ==> Sm D /\ guard_of @ D @r F ==> 'K.
 Proof.
   intros f n r T H. Local Transparent tag_cl. unfold tag_cl in H. Local Opaque tag_cl.
-  pose proof (is_concrete_bt n) as Hc.
-  destruct (concreteb n); cbn [bt] in Hc.
-  - split; [reflexivity|].
-    crunch.
-    match goal with H : isK @ ?x ==> _ |- _ => pose proof (isK_spec x) as HK;
-      destruct (is_Kb x) eqn:EK; cbn [bt] in HK end; crunch.
-    apply is_Kb_true in EK; subst.
-    split; [reflexivity|]. fin.
-  - crunch.
+  crunch.
+  match goal with H : isK @ ?x ==> _ |- _ => pose proof (isK_spec x) as HK;
+    destruct (is_Kb x) eqn:EK; cbn [bt] in HK end; crunch.
+  apply is_Kb_true in EK; subst.
+  split; [reflexivity|]. fin.
 Qed.
 
 Lemma plain_cl_inv : forall u1 u2 r T, plain_cl O @ u1 @r u2 @r r ==> Sm T ->
@@ -627,7 +618,7 @@ Qed.
 Inductive INF : Combination -> Combination -> Prop :=
 | INF_leaf : INF Lf Lf
 | INF_stem : forall u U, infer O @ u ==> Sm U -> INF (Sm u) (Sm U)
-| INF_tag : forall f n F D, concreteb n = true -> infer O @ f ==> Sm F ->
+| INF_tag : forall f n F D, infer O @ f ==> Sm F ->
     O @ n @r tp O ==> Sm D -> guard_of @ D @r F ==> 'K -> INF ('tagged[f,n]) ('label[n])
 | INF_fork : forall u1 u2 U1 U2, tag_of (Fk u1 u2) = None -> infer O @ u1 ==> Sm U1 ->
     infer O @ u2 ==> Sm U2 -> label_pair U1 U2 = false -> INF (Fk u1 u2) (Fk U1 U2).
@@ -643,7 +634,7 @@ Proof.
   destruct (infer_body_inv _ _ _ H) as [[-> ->]|[[u [U [-> [Hu ->]]]]|[[f [n [-> Ht]]]|[u1 [u2 [-> [Ht Hp]]]]]]].
   - constructor.
   - constructor; exact Hu.
-  - destruct (tag_cl_inv _ _ _ _ Ht) as [Hc [-> [F [D [HF [HD HG]]]]]].
+  - destruct (tag_cl_inv _ _ _ _ Ht) as [-> [F [D [HF [HD HG]]]]].
     econstructor; eassumption.
   - destruct (plain_cl_inv _ _ _ _ Hp) as [U1 [U2 [H1 [H2 H3]]]].
     destruct (tp_stem_inv _ _ _ H3) as [HL ->].
@@ -718,12 +709,11 @@ Proof.
   unfold plain_cl; fwd.
 Qed.
 
-Lemma tag_fwd : forall f n r F D, concreteb n = true -> r @ f ==> Sm F ->
+Lemma tag_fwd : forall f n r F D, r @ f ==> Sm F ->
   O @ n @r tp O ==> Sm D -> guard_of @ D @r F ==> 'K ->
   tag_cl O @ f @r n @r r ==> Sm ('label[n]).
 Proof.
-  intros f n r F D Hc Hf HD HG.
-  pose proof (is_concrete_bt n) as Hn; rewrite Hc in Hn; cbn [bt] in Hn.
+  intros f n r F D Hf HD HG.
   pose proof (isK_spec 'K) as HK; cbn in HK.
   unfold tag_cl; fwd.
 Qed.
@@ -750,13 +740,13 @@ Proof.
   apply infer_head; unfold infer_body; fwd.
 Qed.
 
-Lemma infer_tag : forall f n F D, concreteb n = true -> infer O @ f ==> Sm F ->
+Lemma infer_tag : forall f n F D, infer O @ f ==> Sm F ->
   O @ n @r tp O ==> Sm D -> guard_of @ D @r F ==> 'K ->
   infer O @ 'tagged[f,n] ==> Sm ('label[n]).
 Proof.
-  intros f n F D Hc Hf HD HG.
+  intros f n F D Hf HD HG.
   pose proof (get_tagged_some f n) as Hgt.
-  destruct (appl_inv _ _ _ _ (tag_fwd f n (infer O) F D Hc Hf HD HG)) as [p [Hp Hq]].
+  destruct (appl_inv _ _ _ _ (tag_fwd f n (infer O) F D Hf HD HG)) as [p [Hp Hq]].
   destruct (plain_partial (Sm ('K1 f)) ('label[n])) as [p1 Hp1].
   apply infer_head; unfold infer_body; fwd.
 Qed.
@@ -817,7 +807,7 @@ Proof. intros; reflexivity. Qed.
 (** No junk: a value of an abstract type [label[n]] is a tag
     [tagged[f,n]] whose carrier type is admitted by the guard at [n]. *)
 Theorem no_junk : forall v n, v : 'label[n] ->
-  exists f F D, v = 'tagged[f,n] /\ concreteb n = true /\ f : F /\
+  exists f F D, v = 'tagged[f,n] /\ f : F /\
     O @ n @r tp O ==> Sm D /\ guard_of @ D @r F ==> 'K.
 Proof.
   intros v n H; apply infer_inv in H; inversion H; subst.

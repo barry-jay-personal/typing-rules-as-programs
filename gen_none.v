@@ -46,10 +46,10 @@ Proof.
   all: split; [eassumption|split; [eauto|reflexivity]].
 Qed.
 
-Lemma gnoe_fwd : forall A n a, names_concrete A -> gnoe_prog @ n @r a @r code A ==> Sm (Option A).
+Lemma gnoe_fwd : forall A n a, gnoe_prog @ n @r a @r code A ==> Sm (Option A).
 Proof.
-  intros A n a HA. Local Transparent gnoe_prog. unfold gnoe_prog. Local Opaque gnoe_prog.
-  pose proof (is_concrete_bt (code A)) as Hc; rewrite (code_concrete A HA) in Hc; cbn [bt] in Hc.
+  intros A n a. Local Transparent gnoe_prog. unfold gnoe_prog. Local Opaque gnoe_prog.
+  pose proof (is_concrete_bt (code A)) as Hc; rewrite (code_concrete A) in Hc; cbn [bt] in Hc.
   pose proof (decode_p_code A) as Hd. unfold Option, opt_tag. ev2.
 Qed.
 
@@ -76,7 +76,7 @@ Proof using HO.
   apply (concrete_type_forces O) in Hv; [subst v|exact HU].
   pose proof (code_decode _ _ HA) as EU; subst U.
   apply evaln_eval in Hw; pose proof (eval_deterministic _ _ Hw _ (gnone_eval (code A))) as ->.
-  eapply infer_tag; [cbn; rewrite HU; reflexivity|apply concrete_is_self_typed; reflexivity|apply (HO (code A))|].
+  eapply infer_tag; [apply concrete_is_self_typed; reflexivity|apply (HO (code A))|].
   eapply app2; [apply guard_of_pair|apply og_hit; left; reflexivity].
 Qed.
 End GenNone.

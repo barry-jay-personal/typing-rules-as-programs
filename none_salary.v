@@ -1,7 +1,6 @@
 (** * Step 84: gen_none at paper_ontology, and the lambda program increment_salary.
 
-    [gen_none @ code[A] :: Option[A]] at [paper_ontology] whenever the names
-    of [A] are concrete.  [increment_salary = lam[salary_increment, Salary,
+    [gen_none @ code[A] :: Option[A]] at [paper_ontology] for every [A].  [increment_salary = lam[salary_increment, Salary,
     Salary]] has type [Salary -> Salary] at [fun_ontology] and takes
     [salary[k]] to [salary[succ[k]]]. *)
 
@@ -17,16 +16,16 @@ Ltac by_run84 := apply (runp_sound 40); vm_done.
 
 (** ** gen_none *)
 
-Lemma type_app_gen_none : forall A, names_concrete A -> tp PO @ 'label[gen_none_nm] @r code A ==> Sm (Option A).
-Proof. intros A HA; eapply tp_abs; [apply PO_gnone|apply elim_of_fwd, gnoe_fwd, HA]. Qed.
+Lemma type_app_gen_none : forall A, tp PO @ 'label[gen_none_nm] @r code A ==> Sm (Option A).
+Proof. intros A; eapply tp_abs; [apply PO_gnone|apply elim_of_fwd, gnoe_fwd]. Qed.
 
 Lemma infer_gen_none : infer PO @ gen_none ==> Sm ('label[gen_none_nm]).
 Proof. by_run84. Qed.
 
-Lemma gen_none_typed : forall A, names_concrete A -> infer_expression PO @ (gen_none @ code A) ==> Sm (Option A).
+Lemma gen_none_typed : forall A, infer_expression PO @ (gen_none @ code A) ==> Sm (Option A).
 Proof.
-  intros A HA; eapply ie_fork; [apply ie_stem, infer_gen_none| |apply type_app_gen_none, HA].
-  apply ie_stem, concrete_is_self_typed, code_concrete, HA.
+  intros A; eapply ie_fork; [apply ie_stem, infer_gen_none| |apply type_app_gen_none].
+  apply ie_stem, concrete_is_self_typed, code_concrete.
 Qed.
 
 Example gen_none_Nat_typed : infer_expression PO @ (gen_none @ code Nat) ==> Sm (Option Nat). Proof. by_run84. Qed.

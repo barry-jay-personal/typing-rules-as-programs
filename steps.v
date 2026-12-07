@@ -513,7 +513,7 @@ Proof using Hsound.
   - (* the application of a tag: its carrier *)
     apply tag_of_some in Etag; subst f.
     pose proof (infer_inv O _ _ Hf) as Hinf;
-      inversion Hinf as [| |c' n' C D Hc HC HD HG|u1 u2 U1 U2 Ht _ _ _]; subst.
+      inversion Hinf as [| |c' n' C D HC HD HG|u1 u2 U1 U2 Ht _ _ _]; subst.
     + apply tp_inv in HR; inversion HR as [n0 U0 D0 R0 HD0 HE| | | | G H0 U0 V W R0 HL| | |]; subst.
       * pose proof (eval_deterministic _ _ HD _ HD0) as ED; inversion ED; subst D0; clear ED.
         eapply ie_fork; [apply ie_stem; exact HC|apply ie_stem; exact Hu|].

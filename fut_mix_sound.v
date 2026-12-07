@@ -1,4 +1,4 @@
-(** * Futamura probe 1, part B: inverting mix, part 1 (fixfunction, walk, children).
+(** * Futamura probe 1, part B: inverting mix, part 1 (fixfunction, bwalk, children).
 
     Together with fut_mix_sound2.v and fut_mix_sound3.v this proves
     [mix_sound]: if [mix @ v => w] then [MIX v w].  The proof inverts the

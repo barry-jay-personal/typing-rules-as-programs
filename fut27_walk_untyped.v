@@ -1,4 +1,4 @@
-(** * Probe 27: the walk (all four rules) is not a typed optimiser (Barry 2026-11-25: "yes, draft 13.4 with typed optimiser"). *)
+(** * Probe 27: the bwalk (all four rules) is not a typed optimiser (Barry 2026-11-25: "yes, draft 13.4 with typed optimiser"). *)
 From Stdlib Require Import String List Bool.
 From BigStep Require Import tree typing soundness functions fut_mix fut2_check fut7_opt fut9_typed.
 From BigStep Require Import fut11_walk fut11_ontology fut11_typed.

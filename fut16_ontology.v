@@ -5,7 +5,7 @@
     guard admits exactly the sixteen carriers [carrierL (opt_statrec R)], one for
     each set of rules, so its members hold no ontology.  The declaration
     is sound by values: at a function [lam[c,A,B]] the member rewrites the
-    carrier by the light walk, and [cwh_head_types], with the hypothesis
+    carrier by the light bwalk, and [cwh_head_types], with the hypothesis
     [app_sound_upto k] of [decl_sound], keeps the type application
     [F # A ==> Sm B] that decides membership. *)
 
@@ -226,7 +226,7 @@ Proof.
     pose proof (opt_statrec_sound_h R j k cf cf' Hjk' Hj) as HCW.
     match goal with HF : infer OLont @ cf ==> Sm ?F0 |- _ =>
       destruct (cwh_head_types OLont R k Hk cf cf' HCW F0 A B HF HT) as [F' [HF' HT']] end.
-    eapply infer_tag; [assumption|exact HF'|apply OL_fun|].
+    eapply infer_tag; [exact HF'|apply OL_fun|].
     eapply app2; [apply guard_of_pair|]. exact (fun_guard_fwd r0 (tp OL) F' A B HA HB HT').
 Qed.
 

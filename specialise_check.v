@@ -1,6 +1,6 @@
-(** * Step 82, stage 5, part 5: the equality-specialising walk on the new design.
+(** * Step 82, stage 5, part 5: the equality-specialising bwalk on the new design.
 
-    The walk of src_type36 ([specialise_fn]) replaces each tester
+    The bwalk of src_type36 ([specialise_fn]) replaces each tester
     [wait[equal,c]] by [equal1 c], except when [c] is a stem.  Here it is
     restated as a function and run on the programs of the new design, to
     see whether it meets a code [code T] (a fork) inside a type test. *)
@@ -35,7 +35,7 @@ Fixpoint specialise_fn (t : Combination) : Combination :=
   | None => match t with Lf => Lf | Sm u => Sm (specialise_fn u) | Fk u v => Fk (specialise_fn u) (specialise_fn v) end
   end.
 
-(** The number of sites the walk rewrites, and the number of stem sites it skips. *)
+(** The number of sites the bwalk rewrites, and the number of stem sites it skips. *)
 Fixpoint sites (t : Combination) : nat * nat :=
   match site t with
   | Some (Sm _) => (0, 1)
@@ -61,7 +61,7 @@ Example sites_paper_ontology : sites PO = (11, 0). Proof. vm_compute; reflexivit
     arrays, and the guards of gen_prepend and gen_empty; step 84: and the
     guard of gen_none).  No program holds a
     tester of a code: the type test [wait3[sp_body, code T, f, d]] passes the
-    code to [sp_body] as an argument.  So the walk leaves [salary_update]
+    code to [sp_body] as an argument.  So the bwalk leaves [salary_update]
     unchanged, and its typing in the specialised ontology is unchanged. *)
 Theorem specialise_salary_update_unchanged : specialise_fn salary_update = salary_update.
 Proof. vm_compute; reflexivity. Qed.

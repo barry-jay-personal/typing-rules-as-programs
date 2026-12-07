@@ -1,7 +1,7 @@
-(** * Futamura probe 11, part J1: the inversion lemmas of the walk, for any recursion.
+(** * Futamura probe 11, part J1: the inversion lemmas of the bwalk, for any recursion.
 
     fut11_sound1/2.v with [branch_statrec R] replaced by an arbitrary [rec], so
-    that the checked walk (fut11_cwalk.v) can reuse them. *)
+    that the checked bwalk (fut11_cwalk.v) can reuse them. *)
 
 From Stdlib Require Import String List Bool Lia Arith.
 From BigStep Require Import tree typing soundness functions updates fut_mix fut_mix_sound fut5_mix fut6_mix.

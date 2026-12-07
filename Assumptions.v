@@ -1,6 +1,7 @@
 (** Print Assumptions on every Theorem of the paper, in the order of the paper.
     Each should report "Closed under the global context". *)
-From BigStep Require Import tree paper_names soundness updates_paper typing self_typing plain_translation system_f divergence department poly typed_mu_rt size_queries equality_queries dither_queries salary_query_paper array_poly matrices_rt paper_ontology logic_typing fun_ontology salary_lambda_paper function_recursion_paper function_types_paper logic_paper fut16_hsound2 fut21_pe fut21_residual fut29_lwalk_power fut16_ontology fut16_opt fut15_spec fut18_general fut31_cogen_general.
+From BigStep Require tree paper_names soundness updates_paper typing self_typing plain_translation system_f divergence department poly typed_mu_rt size_queries equality_queries dither_queries salary_query_paper array_poly matrices_rt paper_ontology logic_typing fun_ontology salary_lambda_paper function_recursion_paper function_types_paper logic_paper fut16_hsound2 fut21_pe fut21_residual fut29_lwalk_power fut16_ontology fut16_opt fut15_spec fut18_general fut31_cogen_general.
+From Reflect Require r131 r120 r146.
 
 Print Assumptions BigStep.tree.eval_deterministic.
 Print Assumptions BigStep.paper_names.infer_application.
@@ -56,6 +57,9 @@ Print Assumptions BigStep.logic_typing.infer_contrapositive.
 Print Assumptions BigStep.logic_typing.derivation_evaluates.
 Print Assumptions BigStep.logic_paper.bot_not_derivable.
 Print Assumptions BigStep.logic_paper.atom_not_derivable.
+Print Assumptions Reflect.r131.semantic_equal_nat.
+Print Assumptions Reflect.r120.Pf_logically_sound.
+Print Assumptions Reflect.r146.derivation_evaluates_CO.
 Print Assumptions BigStep.fut16_hsound2.opt_statrec_optimiser.
 Print Assumptions BigStep.fut21_pe.cpe_specialiser.
 Print Assumptions BigStep.fut21_residual.opt_statrec_all_sp3.

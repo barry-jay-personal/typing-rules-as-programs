@@ -1,13 +1,13 @@
 (** * Step 82, stage 7, part 3: specialising equality.
 
-    The walk [specialise_equal] (ported unchanged from src_type36's
+    The bwalk [specialise_equal] (ported unchanged from src_type36's
     specialise_equal.v) replaces each tester [wait[equal,c]] by the value
     [equal1 c] of [equal @ c], except when [c] is a stem.  On the new design:
     - it is concrete, so self-typed;
     - at the type level [equal # c ==> Sm (equal1 c)] for concrete [c]
       ([app_equal]), so a tester and its specialisation apply alike at
       every argument type ([app_tester]);
-    - so typing is preserved when the walk replaces only heads of [e]. *)
+    - so typing is preserved when the bwalk replaces only heads of [e]. *)
 
 From Stdlib Require Import String List Bool Lia PeanoNat.
 Import ListNotations.
@@ -22,7 +22,7 @@ Proof. intros p; unfold ceqb; destruct (combination_eq_dec p p); [reflexivity|co
 Lemma ceqb_true : forall p q, ceqb p q = true -> p = q.
 Proof. intros p q; unfold ceqb; destruct (combination_eq_dec p q); [auto|discriminate]. Qed.
 
-(** ** The walk *)
+(** ** The bwalk *)
 
 (** [site] and [specialise_fn] are those of specialise_check.v. *)
 

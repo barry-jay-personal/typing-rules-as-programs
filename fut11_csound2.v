@@ -1,8 +1,8 @@
-(** * Futamura probe 11, part J4: the checked walk is a typed optimiser.
+(** * Futamura probe 11, part J4: the checked bwalk is a typed optimiser.
 
     [cwalk_sound]: every evaluation of [cwalk O R] lies in [CW O R].
     [cwalk_typed_optimiser]: for every ontology sound by values, the
-    checked walk is a typed optimiser, whatever the rules [R].
+    checked bwalk is a typed optimiser, whatever the rules [R].
     [opt_cwalk_typed_optimiser]: its member of [Optimise] is a typed
     optimiser too, with no side condition. *)
 

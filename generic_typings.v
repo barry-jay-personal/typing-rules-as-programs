@@ -7,10 +7,9 @@
     - [children_typed_g]: [children r : Update] if [r : Update];
     - [fix_typed_g]: [fix_update b : Update] if [b : F] and [F # Update ==> Sm Update];
     - [Sq_typed_g]: [Sq B g f : Query B] if [g : Query F], [f : Query V],
-      [F # V ==> Sm B] and the names of [B] are concrete;
+      [F # V ==> Sm B];
     - [special_query_typed_g]: [special_query B T f d : Query B] if
-      [d : Query B], [f : F], [F # T ==> Sm B] and the names of [T] are concrete
-      (those of [B] are concrete since [d] has type [Query B]).
+      [d : Query B], [f : F] and [F # T ==> Sm B].
 
     In each case inference of the carrier is structural, so the carrier type
     is the carrier with the types of its parameters in their places, and the
@@ -34,7 +33,7 @@ Proof using HO.
   intros r Hr.
   assert (Hc : infer O @ 'wait[ch_body, r] ==> Sm ('wait[ch_body, 'label[update_nm]]))
     by (unfold Update in Hr; build O).
-  eapply infer_tag; [reflexivity|exact Hc|exact HO|].
+  eapply infer_tag; [exact Hc|exact HO|].
   eapply app2; [apply guard_of_pair|]. unfold upd_guard.
   eapply or_g_r; [apply guard1_miss; discriminate|reflexivity|].
   apply or_g_l, gch_hit.
@@ -46,7 +45,7 @@ Proof using HO.
   intros b F Hb HF.
   assert (Hc : infer O @ Z (b 'C 'tagger[update_nm]) ==> Sm (Z (F 'C 'tagger[update_nm])))
     by (unfold Z, self_apply, wait1; build O).
-  eapply infer_tag; [reflexivity|exact Hc|exact HO|].
+  eapply infer_tag; [exact Hc|exact HO|].
   eapply app2; [apply guard_of_pair|]. unfold upd_guard.
   eapply or_g_r; [apply guard1_miss; discriminate|reflexivity|].
   eapply or_g_r; [apply gch_miss; discriminate|reflexivity|].
@@ -69,11 +68,9 @@ Proof. apply children_typed_g, PO_update. Qed.
 Lemma fix_typed_PO : forall b F, infer PO @ b ==> Sm F -> tp PO @ F @r Update ==> Sm Update ->
   infer PO @ fix_update b ==> Sm Update.
 Proof. apply fix_typed_g, PO_update. Qed.
-Lemma Sq_typed_PO : forall B g f F V, names_concrete B ->
-  infer PO @ g ==> Sm (Query F) -> infer PO @ f ==> Sm (Query V) -> tp PO @ F @r V ==> Sm B ->
+Lemma Sq_typed_PO : forall B g f F V, infer PO @ g ==> Sm (Query F) -> infer PO @ f ==> Sm (Query V) -> tp PO @ F @r V ==> Sm B ->
   infer PO @ Sq B g f ==> Sm (Query B).
 Proof. apply Sq_typed_g, PO_query. Qed.
-Lemma special_query_typed_PO : forall B T f d F, names_concrete T ->
-  infer PO @ d ==> Sm (Query B) -> infer PO @ f ==> Sm F -> tp PO @ F @r T ==> Sm B ->
+Lemma special_query_typed_PO : forall B T f d F, infer PO @ d ==> Sm (Query B) -> infer PO @ f ==> Sm F -> tp PO @ F @r T ==> Sm B ->
   infer PO @ special_query B T f d ==> Sm (Query B).
 Proof. apply special_query_typed_g, PO_query. Qed.

@@ -1,4 +1,4 @@
-(** * Futamura probe 11, part J3: soundness of the checked walk.
+(** * Futamura probe 11, part J3: soundness of the checked bwalk.
 
     [cwalk_sound]: if [cwalk O R @ v ==> w] then [CW O R v w].  As for
     [branch_statrec_sound], by induction on the height of the evaluation, reusing

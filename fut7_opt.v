@@ -6,7 +6,7 @@
     result at every argument.  [mix] and [mix3] are optimisers, and so is
     the identity.  The total version, where [opt @ p] must also
     terminate whenever [p @ u] does, fails for both: a static application
-    that diverges, in a branch that is never taken, stops the walk. *)
+    that diverges, in a branch that is never taken, stops the bwalk. *)
 
 From Stdlib Require Import String List.
 From BigStep Require Import tree typing fut_mix fut_mix_sound3 fut5_mix fut6_mix fut6_sound2.

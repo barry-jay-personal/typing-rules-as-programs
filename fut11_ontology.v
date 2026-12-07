@@ -286,7 +286,7 @@ Proof.
   { destruct (no_junk OP v _ Hv) as [f [F [D [-> _]]]]. cbn in Hu; discriminate Hu. }
   apply infer_inv in Hv; inversion Hv; subst;
     [|match goal with E : tag_of _ = None |- _ => cbn in E; discriminate E end].
-  eapply infer_tag; [assumption|apply concrete_is_self_typed, Hc2|apply OP_fun|].
+  eapply infer_tag; [apply concrete_is_self_typed, Hc2|apply OP_fun|].
   eapply app2; [apply guard_of_pair|exact Hg].
 Qed.
 

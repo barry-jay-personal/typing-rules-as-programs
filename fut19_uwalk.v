@@ -1,13 +1,13 @@
-(** * Futamura probe 19, part C1: the untagging walk.
+(** * Futamura probe 19, part C1: the untagging bwalk.
 
-    [uwalk R] is the light walk [opt_statrec R] of probe 16 with three more
+    [uwalk R] is the light bwalk [opt_statrec R] of probe 16 with three more
     rewrites of a fork [S2[K1 a, f]] (once its branches are walked), tried
     in this order before the rules [R]:
 
-      untag-right  f = lam[c,A,B]                       walk S2[K1 a, c]
-      untag-left   a = lam[c,A,B]                       walk S2[K1 c, f]
+      untag-right  f = lam[c,A,B]                       bwalk S2[K1 a, c]
+      untag-left   a = lam[c,A,B]                       bwalk S2[K1 c, f]
       wait         a = wait[M,N], M <> self_apply,
-                   f = pairv s, M @ N => p              walk S2[K1 p, f]
+                   f = pairv s, M @ N => p              bwalk S2[K1 p, f]
 
     Here [lam[c,A,B]] is any tag [tagged[c, Fk fun_nm r]] of a function
     type.  As in [opt_statrec], tags are kept, triages are kept, and a fork's

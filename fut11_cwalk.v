@@ -1,6 +1,6 @@
-(** * Futamura probe 11, part J2: the checked walk.
+(** * Futamura probe 11, part J2: the checked bwalk.
 
-    Barry (2026-11-24): "yes, build the checked walk".
+    Barry (2026-11-24): "yes, build the checked bwalk".
     [cwalk O R] is [branch_statrec R] with the conditions of [TWALK] tested as it
     goes, falling back to the original node when a test fails:
     - a tag is returned as it is;
@@ -65,7 +65,7 @@ Definition scR (R : rules) : Combination := scN (simp2R R).
 Definition tcO (O : Combination) : Combination := tcN (infer O).
 Definition cwb (O : Combination) (R : rules) : Combination := cwbN (scR R) (tcO O).
 
-(** The checked walk. *)
+(** The checked bwalk. *)
 Definition cwalk (O : Combination) (R : rules) : Combination := Z (cwb O R).
 
 (** ** The specification *)

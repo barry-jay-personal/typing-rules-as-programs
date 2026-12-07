@@ -175,7 +175,7 @@ Proof using HL.
   apply (concrete_type_forces O) in Hc0; [subst c0|exact HC0].
   destruct (pair_type_inv O p _ _ Hp) as [x [xs [-> [Hx Hxs]]]].
   apply evaln_eval in Hw; pose proof (eval_deterministic _ _ Hw _ (gcons_eval (code A) x xs)) as ->.
-  eapply infer_tag; [cbn; rewrite HC0; reflexivity| |apply (HL (code A))|].
+  eapply infer_tag; [ |apply (HL (code A))|].
   - apply infer_fork; [reflexivity|apply concrete_is_self_typed; reflexivity| |reflexivity].
     apply infer_fork; [reflexivity|apply infer_leaf|apply pair_typed; eassumption|reflexivity].
   - eapply app2; [apply guard_of_pair|apply lg_hit; right; reflexivity].
@@ -193,7 +193,7 @@ Proof using HL.
   apply (concrete_type_forces O) in Hv; [subst v|exact HU].
   pose proof (code_decode _ _ HA) as EU; subst U.
   apply evaln_eval in Hw; pose proof (eval_deterministic _ _ Hw _ (gnil_eval (code A))) as ->.
-  eapply infer_tag; [cbn; rewrite HU; reflexivity|apply concrete_is_self_typed; reflexivity|apply (HL (code A))|].
+  eapply infer_tag; [apply concrete_is_self_typed; reflexivity|apply (HL (code A))|].
   eapply app2; [apply guard_of_pair|apply lg_hit; left; reflexivity].
 Qed.
 End Gen.

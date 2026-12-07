@@ -203,7 +203,7 @@ Ltac tpsN := repeat first
   | apply type_app_Update
   | (apply (mku_app PO PO_mku); unfold upd_guard;
        first [ (eapply or_g_r; [apply guard1_miss; discriminate|reflexivity|];
-                eapply or_g_r; [apply gch_miss; discriminate|reflexivity|]; apply or_g_l; eapply gsp_hit_code; [vm_compute; reflexivity|])
+                eapply or_g_r; [apply gch_miss; discriminate|reflexivity|]; apply or_g_l; eapply gsp_hit_code; [first [vm_compute; reflexivity | (cbn; repeat progress (rewrite ?decode_code, ?code_concrete; cbn); reflexivity)]|])
              | (eapply or_g_r; [apply guard1_miss; discriminate|reflexivity|];
                 eapply or_g_r; [apply gch_miss; discriminate|reflexivity|];
                 eapply or_g_r; [apply gsp_miss_Z|reflexivity|apply gfx_hit]) ])

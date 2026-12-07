@@ -170,29 +170,26 @@ Lemma array_length_concrete : concreteb array_length = true. Proof. vm_compute; 
 Lemma array_last_empty_concrete : concreteb array_last_empty = true. Proof. vm_compute; reflexivity. Qed.
 Lemma array_uncons_concrete : concreteb array_uncons = true. Proof. vm_compute; reflexivity. Qed.
 
-Lemma Array_names : forall A k, names_concrete A -> names_concrete (Array A (idx k)).
-Proof. intros A k HA; cbn [names_concrete Array]; exact (Array_tag_concrete A k HA). Qed.
-Lemma Nat_names : names_concrete Nat. Proof. reflexivity. Qed.
 
 (** ** Type application of the parts *)
 
 Lemma tp_gen_empty_Nat : tp PO @ 'label[gen_empty_nm] @r code Nat ==> Sm (Array Nat Lf).
-Proof. apply (type_app_gen_empty PO PO_gemp), Nat_names. Qed.
+Proof. apply (type_app_gen_empty PO PO_gemp). Qed.
 Lemma tp_gen_prepend_Nat : forall k, tp PO @ 'label[gen_prepend_nm] @r (code Nat '* (Nat '* Array Nat k)) ==> Sm (Array Nat (Sm k)).
-Proof. intros k; apply (type_app_gen_prepend PO PO_gpre), Nat_names. Qed.
+Proof. intros k; apply (type_app_gen_prepend PO PO_gpre). Qed.
 Lemma tp_gen_prepend_row : forall p k,
   tp PO @ 'label[gen_prepend_nm] @r (Fk (Fk Lf Lf) (array_tag (code Nat) (idx p)) '* (Array Nat (idx p) '* Array (Array Nat (idx p)) k))
     ==> Sm (Array (Array Nat (idx p)) (Sm k)).
 Proof.
-  intros p k; change (Fk (Fk Lf Lf) (array_tag (code Nat) (idx p))) with (code (Array Nat (idx p))).
-  apply (type_app_gen_prepend PO PO_gpre), Array_names, Nat_names.
+  intros p k; rewrite <- (code_label _ (Array_tag_concrete Nat p)); fold (Array Nat (idx p)).
+  apply (type_app_gen_prepend PO PO_gpre).
 Qed.
 
 Ltac tpsM := repeat first
   [ eassumption
   | apply tp_gen_empty_Nat | apply tp_gen_prepend_Nat | apply tp_gen_prepend_row | apply type_app_NatA
-  | (apply (type_app_gen_prepend PO PO_gpre); assumption)
-  | (apply (type_app_gen_empty PO PO_gemp); assumption)
+  | apply (type_app_gen_prepend PO PO_gpre)
+  | apply (type_app_gen_empty PO PO_gemp)
   | apply (type_app_Array_leaf PO PO_array)
   | eapply (type_app_Array_succ PO PO_array)
   | apply tp_K1_fwd
@@ -374,10 +371,10 @@ Qed.
 
 Ltac tpsR := repeat first
   [ eassumption
-  | (apply (type_app_gen_prepend PO PO_gpre); assumption)
-  | (apply (type_app_gen_empty PO PO_gemp); assumption)
-  | (apply type_app_gen_cons; assumption)
-  | (apply type_app_gen_nil; assumption)
+  | apply (type_app_gen_prepend PO PO_gpre)
+  | apply (type_app_gen_empty PO PO_gemp)
+  | apply type_app_gen_cons
+  | apply type_app_gen_nil
   | apply (type_app_Array_leaf PO PO_array)
   | eapply (type_app_Array_succ PO PO_array)
   | apply tp_K1_fwd
@@ -399,9 +396,8 @@ Definition array_to_list : Combination := Z array_to_list_body.
 Definition T_al : Combination := Eval vm_compute in tyA array_to_list.
 Lemma infer_array_to_list : infer PO @ array_to_list ==> Sm T_al. Proof. by_runAr. Qed.
 
-Lemma type_app_array_to_list : forall A k, names_concrete A ->
-  tp PO @ T_al @r (code A '* Array A (idx k)) ==> Sm (List A).
-Proof. intros A k HA; induction k as [|k IH]; cbn [idx] in *; unfold T_al in *; tpsR. Qed.
+Lemma type_app_array_to_list : forall A k, tp PO @ T_al @r (code A '* Array A (idx k)) ==> Sm (List A).
+Proof. intros A k; induction k as [|k IH]; cbn [idx] in *; unfold T_al in *; tpsR. Qed.
 
 Fixpoint list_value (A : Combination) (l : list Combination) : Combination :=
   match l with [] => nil A | x :: l' => cons A x (list_value A l') end.
@@ -431,8 +427,8 @@ Theorem infer_array_to_list_application : forall A k xs,
   infer PO @ xs ==> Sm (Array A (idx k)) ->
   infer_expression PO @ (array_to_list @ (code A '* xs)) ==> Sm (List A).
 Proof.
-  intros A k xs Hx; pose proof (array_type_names _ _ _ _ Hx) as HA.
+  intros A k xs Hx.
   assert (Hq : infer PO @ (code A '* xs) ==> Sm (code A '* Array A (idx k)))
-    by (apply pair_typed; [apply code_self_typed, HA|exact Hx]).
-  eapply ie_fork; [apply ie_stem, infer_array_to_list|apply ie_stem, Hq|apply type_app_array_to_list, HA].
+    by (apply pair_typed; [apply code_self_typed|exact Hx]).
+  eapply ie_fork; [apply ie_stem, infer_array_to_list|apply ie_stem, Hq|apply type_app_array_to_list].
 Qed.

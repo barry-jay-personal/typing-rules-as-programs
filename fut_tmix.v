@@ -170,7 +170,7 @@ Lemma tp_partial_typed : forall v F, v : F -> exists p, tp O @ F ==> p.
 Proof.
   assert (H : forall k v F, tree_size v < k -> v : F -> exists p, tp O @ F ==> p).
   { induction k as [|k IH]; intros v F Hk Hv; [lia|].
-    apply infer_inv in Hv; inversion Hv as [|u U Hu|f n F0 D Hc Hf HD HG|u1 u2 U1 U2 Ht H1 H2 HL]; subst.
+    apply infer_inv in Hv; inversion Hv as [|u U Hu|f n F0 D Hf HD HG|u1 u2 U1 U2 Ht H1 H2 HL]; subst.
     - eexists; apply tp_head_ord; [reflexivity|apply ord_leaf].
     - destruct (stem_cl_partial U) as [p Hp]; exists p; apply tp_stem_head, Hp.
     - exact (tp_partial_label n D HD).

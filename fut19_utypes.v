@@ -1,4 +1,4 @@
-(** * Futamura probe 19, part C4: the untagging walk keeps every type application.
+(** * Futamura probe 19, part C4: the untagging bwalk keeps every type application.
 
     The three new rewrites need one fact of the ontology beyond soundness
     of application: each declaration of a function type is sound by
@@ -34,7 +34,7 @@ Lemma fun_tag_app : forall c r T U R, 'tagged[c, Fk fun_nm r] : T -> T # U ==> S
   exists C, c : C /\ C # U ==> Sm R.
 Proof using HFun.
   intros c r T U R Ht HR.
-  apply infer_inv in Ht; inversion Ht as [| |c' n F D Hn Hc HD HG|u1 u2 U1 U2 E _ _ _]; subst;
+  apply infer_inv in Ht; inversion Ht as [| |c' n F D Hc HD HG|u1 u2 U1 U2 E _ _ _]; subst;
     [|cbn in E; discriminate E].
   apply tp_inv in HR; inversion HR; subst;
     try (match goal with H' : label_of _ = None |- _ => cbn in H'; discriminate H' end).

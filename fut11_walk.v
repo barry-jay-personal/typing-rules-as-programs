@@ -1,13 +1,13 @@
-(** * Futamura probe 11, part A: the walk over a set of rules.
+(** * Futamura probe 11, part A: the bwalk over a set of rules.
 
     Barry (2026-11-24): use the MIX rules to define the constructors of
     [Optimise].  The four rules of [mix3] act on disjoint shapes of a
     node [S2[K1 a, f]] (once [K1 a] and [f] are walked):
 
       static   f = K1 b, a <> self_apply       K1 (a @ b)
-      eta      f = I                           walk a
-      pair     a = S2[I,K1 c], f = pairv s     walk (c @ s)
-      unfold   a = Z b, f = pairv s            walk S2[K1 (b @ Z b), pairv s]
+      eta      f = I                           bwalk a
+      pair     a = S2[I,K1 c], f = pairv s     bwalk (c @ s)
+      unfold   a = Z b, f = pairv s            bwalk S2[K1 (b @ Z b), pairv s]
 
     so a set [R] of rules fixes the rewrite whatever the order of trial.
     [branch_statrec R] is [mix3] with each rule present or absent according to [R];
@@ -83,7 +83,7 @@ Definition simpR (R : rules) : Combination := simpN (kR R).
 Definition simp2R (R : rules) : Combination := simp2N (simpR R).
 Definition mixbR (R : rules) : Combination := mixbN (simp2R R).
 
-(** The walk over the rules [R]. *)
+(** The bwalk over the rules [R]. *)
 Definition branch_statrec (R : rules) : Combination := Z (mixbR R).
 
 Definition R_mix : rules := mk_rules true true false false.

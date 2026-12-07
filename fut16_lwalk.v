@@ -1,12 +1,12 @@
-(** * Futamura probe 16, part A: the light walk.
+(** * Futamura probe 16, part A: the light bwalk.
 
     Barry (2026-11-24): "yes, probe option 2" (remove the ontology from
     optimisers by moving their typing out of run time).
-    [opt_statrec R] is the checked walk with its triage test replaced by
+    [opt_statrec R] is the checked bwalk with its triage test replaced by
     leaving triages as they are: it keeps tags, keeps a fork's rewrite
     only if it is not reserved, and returns every triage unchanged.  It
     runs no type inference, so it holds no ontology.  Its rewrites lie in
-    the relation CW of the checked walk, for every ontology. *)
+    the relation CW of the checked bwalk, for every ontology. *)
 
 From Stdlib Require Import String List Bool Lia Arith.
 From BigStep Require Import tree typing soundness functions updates fut_mix fut_mix_sound fut5_mix fut6_mix.

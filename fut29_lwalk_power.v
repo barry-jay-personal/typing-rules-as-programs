@@ -1,5 +1,5 @@
-(** * Probe 29: the light walk (all four rules) on the staged and unstaged power programs.
-    Barry (2026-11-25): "Do we need to have both walk and walk?"; "yes, run probe 29". *)
+(** * Probe 29: the light bwalk (all four rules) on the staged and unstaged power programs.
+    Barry (2026-11-25): "Do we need to have both bwalk and walk?"; "yes, run probe 29". *)
 From Stdlib Require Import String List Bool.
 From BigStep Require Import tree typing functions fut5_mix fut5_power fut11_walk fut12_power fut21_pe fut24_stage.
 From BigStep Require Import fut16_lwalk fut16_hsound2.

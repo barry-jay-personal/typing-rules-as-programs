@@ -1,6 +1,6 @@
-(** * Futamura probe 19, part C2: the untagging walk is an optimiser.
+(** * Futamura probe 19, part C2: the untagging bwalk is an optimiser.
 
-    [UWh k]: the relation of the untagging walk, where each application
+    [UWh k]: the relation of the untagging bwalk, where each application
     computed by a rule (static, pair, unfold, wait) is evaluated at a
     height of at most [k].  It records only what is needed for soundness:
     the side conditions under which a rule is tried are dropped.

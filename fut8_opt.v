@@ -40,7 +40,7 @@ Qed.
 Theorem opt_fun_typed : infer OO @ opt_fun ==> Sm Optimisation.
 Proof.
   unfold opt_fun, Optimisation; eapply infer_tag;
-    [reflexivity|apply concrete_is_self_typed, optim_carrier_concrete|apply OO_optim|].
+    [apply concrete_is_self_typed, optim_carrier_concrete|apply OO_optim|].
   eapply app2; [apply guard_of_pair|].
   pose proof (guard1_spec (optim_carrier (tp OO)) (optim_carrier (tp OO))) as E.
   destruct (combination_eq_dec _ _) as [_|]; [exact E|congruence].

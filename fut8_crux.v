@@ -50,9 +50,9 @@ Proof using HF.
   - intro H; apply infer_inv in H; inversion H; subst;
       [|match goal with E : tag_of _ = None |- _ => cbn in E; discriminate E end].
     unfold fun_tag in *.
-    match goal with Hn : concreteb _ = true, Hc : infer O @ c ==> Sm ?F0, HD : O @ _ @r tp O ==> Sm ?D0,
+    match goal with Hc : infer O @ c ==> Sm ?F0, HD : O @ _ @r tp O ==> Sm ?D0,
                     HG : guard_of @ ?D0 @r ?F0 ==> 'K |- _ =>
-      split; [exact Hn|exists F0; split; [exact Hc|]];
+      split; [apply BigStep.glam.fun_tag_concrete; apply code_concrete|exists F0; split; [exact Hc|]];
       pose proof (eval_deterministic _ _ HD _ (HF _)) as E0; inversion E0; subst D0;
       destruct (app2_inv _ _ _ _ HG) as [g [Hg HG']];
       pose proof (eval_deterministic _ _ Hg _ (guard_of_pair _ _)) as E1; subst g;
@@ -60,7 +60,7 @@ Proof using HF.
       cbn [left_of right_of] in HA, HB; rewrite decode_code in HA, HB;
       inversion HA; inversion HB; subst; exact HT end.
   - intros [Hn [F [Hc HT]]].
-    eapply infer_tag; [exact Hn|exact Hc|apply HF|].
+    eapply infer_tag; [exact Hc|apply HF|].
     eapply app2; [apply guard_of_pair|apply fun_guard_hit, HT].
 Qed.
 

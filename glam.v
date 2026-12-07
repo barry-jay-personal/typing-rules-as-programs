@@ -86,14 +86,14 @@ Proof.
   - reflexivity.
 Qed.
 
-Lemma glm_fwd : forall A B F a n, names_concrete A -> names_concrete B -> a @ F @r A ==> Sm B ->
+Lemma glm_fwd : forall A B F a n, a @ F @r A ==> Sm B ->
   glm_prog @ n @r a @r (code A '* (code B '* F)) ==> Sm (Fun A B).
 Proof.
-  intros A B F a n HA HB H. Local Transparent glm_prog. unfold glm_prog. Local Opaque glm_prog.
+  intros A B F a n H. Local Transparent glm_prog. unfold glm_prog. Local Opaque glm_prog.
   set (U := code A '* (code B '* F)).
   proj_specs U; proj_specs (ps1 U). unfold ps1, U in *; cbn [left_of right_of stem_of] in *.
   pose proof (is_concrete_bt (code A)) as Hc1; pose proof (is_concrete_bt (code B)) as Hc2.
-  rewrite (code_concrete A HA) in Hc1; rewrite (code_concrete B HB) in Hc2; cbn [bt] in Hc1, Hc2.
+  rewrite (code_concrete A) in Hc1; rewrite (code_concrete B) in Hc2; cbn [bt] in Hc1, Hc2.
   pose proof (decode_p_code A) as Hd1; pose proof (decode_p_code B) as Hd2.
   pose proof (equal_eq (code A '* (code B '* F))) as He; pose proof (equal_eq B) as He2.
   destruct (app2_inv _ _ _ _ H) as [h [Hh1 Hh2]].
@@ -131,7 +131,7 @@ Proof using HF.
   destruct (pair_type_inv O p _ _ Hp) as [c2 [f [-> [Hc2 Hf]]]].
   apply (concrete_type_forces O) in Hc2; [subst c2|exact HcB].
   apply evaln_eval in Hw; pose proof (eval_deterministic _ _ Hw _ (glam_eval (code A) (code B) f)) as ->.
-  eapply infer_tag; [apply fun_tag_concrete; assumption|exact Hf|apply HF|].
+  eapply infer_tag; [exact Hf|apply HF|].
   eapply app2; [apply guard_of_pair|apply fun_guard_hit; exact HAB].
 Qed.
 End GenLam.

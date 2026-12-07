@@ -11,8 +11,8 @@
     Both are recursions by [Z] alone.  Type application unfolds them along
     the length of the first array: at length [Sm k] the eliminator takes the
     prepend branch at [Array A k], at [Lf] it takes the base.  The proofs are
-    by induction on the length, for every element type [A] (with concrete
-    names) and every pair of lengths: each step is the symbolic type
+    by induction on the length, for every element type [A] and every pair
+    of lengths: each step is the symbolic type
     application of one unfolding ([tpsA]), with the induction hypothesis at
     the recursive call. *)
 
@@ -34,8 +34,8 @@ Ltac by_runAr := apply (runp_sound 40); match goal with |- _ = ?r => tryif has_e
 (** Symbolic type application at paper_ontology. *)
 Ltac tpsA := repeat first
   [ eassumption
-  | (apply (type_app_gen_prepend PO PO_gpre); assumption)
-  | (apply (type_app_gen_empty PO PO_gemp); assumption)
+  | apply (type_app_gen_prepend PO PO_gpre)
+  | apply (type_app_gen_empty PO PO_gemp)
   | apply (type_app_Array_leaf PO PO_array)
   | eapply (type_app_Array_succ PO PO_array)
   | apply tp_K1_fwd
@@ -77,58 +77,47 @@ Lemma infer_array_map : infer PO @ array_map ==> Sm T_am. Proof. by_runAr. Qed.
 
 (** ** Type application, by induction on the length *)
 
-Lemma type_app_array_append : forall A n m, names_concrete A ->
-  tp PO @ T_aa @r (code A '* (Array A (idx n) '* Array A (idx m))) ==> Sm (Array A (idx (n + m))).
+Lemma type_app_array_append : forall A n m, tp PO @ T_aa @r (code A '* (Array A (idx n) '* Array A (idx m))) ==> Sm (Array A (idx (n + m))).
 Proof.
-  intros A n m HA; induction n as [|n IH]; cbn [idx Nat.add] in *; unfold T_aa in *; tpsA.
+  intros A n m; induction n as [|n IH]; cbn [idx Nat.add] in *; unfold T_aa in *; tpsA.
 Qed.
 
-Lemma type_app_array_map : forall A B F n, names_concrete B -> tp PO @ F @r A ==> Sm B ->
+Lemma type_app_array_map : forall A B F n, tp PO @ F @r A ==> Sm B ->
   tp PO @ T_am @r (F '* (code B '* Array A (idx n))) ==> Sm (Array B (idx n)).
 Proof.
-  intros A B F n HB HF; induction n as [|n IH]; cbn [idx] in *; unfold T_am in *; tpsA.
+  intros A B F n HF; induction n as [|n IH]; cbn [idx] in *; unfold T_am in *; tpsA.
 Qed.
 
 (** ** The paper's theorems *)
 
 Theorem array_append_polymorphic :
   infer PO @ array_append ==> Sm T_aa /\
-  forall A n m, names_concrete A ->
-    tp PO @ T_aa @r (code A '* (Array A (idx n) '* Array A (idx m))) ==> Sm (Array A (idx (n + m))).
+  forall A n m, tp PO @ T_aa @r (code A '* (Array A (idx n) '* Array A (idx m))) ==> Sm (Array A (idx (n + m))).
 Proof. split; [exact infer_array_append|exact type_app_array_append]. Qed.
 
-(** The element type of a typed array has concrete names. *)
-Lemma array_type_names : forall O xs A k, infer O @ xs ==> Sm (Array A k) -> names_concrete A.
-Proof.
-  intros O xs A k H; apply code_concrete_inv. unfold Array in H.
-  destruct (no_junk O xs _ H) as [f [F [D [_ [Hn _]]]]].
-  unfold array_tag in Hn; destruct (concrete_Fk _ _ Hn) as [_ [_ Hn2]];
-  destruct (concrete_Fk _ _ Hn2) as [_ [Hc _]]; exact Hc.
-Qed.
 
 Theorem infer_array_append_application : forall A n m xs ys,
   infer PO @ xs ==> Sm (Array A (idx n)) -> infer PO @ ys ==> Sm (Array A (idx m)) ->
   infer_expression PO @ (array_append @ (code A '* (xs '* ys))) ==> Sm (Array A (idx (n + m))).
 Proof.
-  intros A n m xs ys Hx Hy; pose proof (array_type_names _ _ _ _ Hx) as HA.
+  intros A n m xs ys Hx Hy.
   assert (Hq : infer PO @ (code A '* (xs '* ys)) ==> Sm (code A '* (Array A (idx n) '* Array A (idx m))))
-    by (apply pair_typed; [apply code_self_typed, HA|apply pair_typed; assumption]).
-  eapply ie_fork; [apply ie_stem, infer_array_append|apply ie_stem, Hq|apply type_app_array_append, HA].
+    by (apply pair_typed; [apply code_self_typed|apply pair_typed; assumption]).
+  eapply ie_fork; [apply ie_stem, infer_array_append|apply ie_stem, Hq|apply type_app_array_append].
 Qed.
 
 Theorem array_map_polymorphic :
   infer PO @ array_map ==> Sm T_am /\
-  forall A B F n, names_concrete B -> tp PO @ F @r A ==> Sm B ->
+  forall A B F n, tp PO @ F @r A ==> Sm B ->
     tp PO @ T_am @r (F '* (code B '* Array A (idx n))) ==> Sm (Array B (idx n)).
 Proof. split; [exact infer_array_map|exact type_app_array_map]. Qed.
 
-Theorem infer_array_map_application : forall A B f F n xs, names_concrete B ->
-  infer PO @ f ==> Sm F -> tp PO @ F @r A ==> Sm B -> infer PO @ xs ==> Sm (Array A (idx n)) ->
+Theorem infer_array_map_application : forall A B f F n xs, infer PO @ f ==> Sm F -> tp PO @ F @r A ==> Sm B -> infer PO @ xs ==> Sm (Array A (idx n)) ->
   infer_expression PO @ (array_map @ (f '* (code B '* xs))) ==> Sm (Array B (idx n)).
 Proof.
-  intros A B f F n xs HB Hf HF Hx.
+  intros A B f F n xs Hf HF Hx.
   assert (Hq : infer PO @ (f '* (code B '* xs)) ==> Sm (F '* (code B '* Array A (idx n))))
-    by (apply pair_typed; [exact Hf|apply pair_typed; [apply code_self_typed, HB|exact Hx]]).
+    by (apply pair_typed; [exact Hf|apply pair_typed; [apply code_self_typed|exact Hx]]).
   eapply ie_fork; [apply ie_stem, infer_array_map|apply ie_stem, Hq|apply type_app_array_map; assumption].
 Qed.
 

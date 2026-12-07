@@ -333,13 +333,13 @@ Hypothesis HN : O @ nat_nm @r tp O ==> Sm D_nat.
 
 Theorem infer_zero : infer O @ zero ==> Sm Nat.
 Proof using HN.
-  eapply infer_tag; [reflexivity|apply concrete_is_self_typed; reflexivity|exact HN|].
+  eapply infer_tag; [apply concrete_is_self_typed; reflexivity|exact HN|].
   eapply app2; [apply guard_of_pair|apply nat_guard_hit; auto].
 Qed.
 
 Theorem infer_succ : forall m, infer O @ m ==> Sm Nat -> infer O @ succ m ==> Sm Nat.
 Proof using HN.
-  intros m Hm; eapply infer_tag; [reflexivity| |exact HN|].
+  intros m Hm; eapply infer_tag; [ |exact HN|].
   - apply infer_fork; [reflexivity|apply concrete_is_self_typed; reflexivity| |reflexivity].
     apply infer_fork; [reflexivity|apply infer_leaf|exact Hm|reflexivity].
   - eapply app2; [apply guard_of_pair|apply nat_guard_hit; auto].
@@ -361,7 +361,7 @@ Proof.
   apply (concrete_type_forces O) in Hc; [subst c|cbn; rewrite Hn; reflexivity].
   apply elim_of_inv, ctor_elim_inv in HE; destruct HE as [HU ->].
   apply evaln_eval in Hw; pose proof (eval_deterministic _ _ Hw _ (tagger_eval n v)) as ->.
-  eapply infer_tag; [exact Hn|exact Hv|exact HDn|].
+  eapply infer_tag; [exact Hv|exact HDn|].
   eapply app2; [exact Hg0|exact HU].
 Qed.
 

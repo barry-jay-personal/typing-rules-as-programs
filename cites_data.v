@@ -235,12 +235,14 @@ Proof.
   - apply Forall_forall; intros h _ a Ha; split; [apply ga_step|reflexivity].
 Qed.
 
-Lemma appendR_phases : forall c L1 L2 R R2,
+Lemma appendR_phases : forall c L1 L2 R R2, concreteb c = true ->
   litv (code (Lc c '* Lc c)) (ga c) @ (L1 '* nilv c) ==> (nilv c '* R) ->
   litv (code (Lc c '* Lc c)) (ga c) @ (R '* L2) ==> (nilv c '* R2) ->
   appendR @ (c '* (L1 '* L2)) ==> R2.
 Proof.
-  intros c L1 L2 R R2 H1 H2.
+  intros c L1 L2 R R2 Hc H1 H2.
+  assert (E : code (Lc c) = Fk (Fk Lf Lf) (Fk list_nm c)) by (apply code_label; cbn [concreteb]; rewrite Hc; reflexivity).
+  cbn [code label_of] in H1, H2; rewrite E in H1, H2.
   apply (rule_steps_back 659); eapply replace_first_eval; [vm_compute; reflexivity|exact H1|].
   apply (rule_steps_back 485); eapply replace_first_eval; [vm_compute; reflexivity|exact H2|].
   apply (rule_steps_back 19); replace (rule_steps 19 _) with (Sm R2) by (vm_compute; reflexivity).
@@ -251,7 +253,7 @@ Qed.
 Theorem append_list : forall A xs ys,
   appendR @ (code A '* (lv (code A) xs '* lv (code A) ys)) ==> lv (code A) (xs ++ ys).
 Proof.
-  intros A xs ys; eapply appendR_phases.
+  intros A xs ys; eapply appendR_phases; [apply code_concrete| |].
   - pose proof (rev_loop (code A) xs []) as H; rewrite app_nil_r in H; exact H.
   - pose proof (rev_loop (code A) (rev xs) ys) as H; rewrite rev_involutive in H; exact H.
 Qed.
@@ -268,12 +270,15 @@ Proof.
   apply (runp_sound 12); vm_compute; reflexivity.
 Qed.
 
-Lemma mapR_phases : forall ca cb f L R R2,
+Lemma mapR_phases : forall ca cb f L R R2, concreteb ca = true -> concreteb cb = true ->
   litv (code (Lc ca '* Lc cb)) (gm ca cb f) @ (L '* nilv cb) ==> (nilv ca '* R) ->
   litv (code (Lc cb '* Lc cb)) (ga cb) @ (R '* nilv cb) ==> (nilv cb '* R2) ->
   mapR @ (ca '* (cb '* (f '* L))) ==> R2.
 Proof.
-  intros ca cb f L R R2 H1 H2.
+  intros ca cb f L R R2 Hca Hcb H1 H2.
+  assert (Ea : code (Lc ca) = Fk (Fk Lf Lf) (Fk list_nm ca)) by (apply code_label; cbn [concreteb]; rewrite Hca; reflexivity).
+  assert (Eb : code (Lc cb) = Fk (Fk Lf Lf) (Fk list_nm cb)) by (apply code_label; cbn [concreteb]; rewrite Hcb; reflexivity).
+  cbn [code label_of] in H1, H2; rewrite ?Ea, ?Eb in H1; rewrite Eb in H2.
   apply (rule_steps_back 752); eapply replace_first_eval; [vm_compute; reflexivity|exact H1|].
   apply (rule_steps_back 566); eapply replace_first_eval; [vm_compute; reflexivity|exact H2|].
   apply (rule_steps_back 19); replace (rule_steps 19 _) with (Sm R2) by (vm_compute; reflexivity).
@@ -284,7 +289,7 @@ Theorem map_list : forall A B f (fv : Combination -> Combination) xs,
   Forall (fun x => f @ x ==> fv x) xs ->
   mapR @ (code A '* (code B '* (f '* lv (code A) xs))) ==> lv (code B) (List.map fv xs).
 Proof.
-  intros A B f fv xs Hf; apply (mapR_phases _ _ _ _ (lv (code B) (rev (List.map fv xs)))).
+  intros A B f fv xs Hf; apply (mapR_phases _ _ _ _ (lv (code B) (rev (List.map fv xs)))); [apply code_concrete|apply code_concrete| |].
   - assert (E : forall acc, fold_left (fun a h => consv (code B) (fv h) a) xs (lv (code B) acc)
                   = lv (code B) (rev (List.map fv xs) ++ acc)).
     { clear Hf; induction xs as [|x r IH]; intros acc; [reflexivity|].

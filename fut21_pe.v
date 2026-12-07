@@ -2,7 +2,7 @@
     [pe o  = \p.\s. o (S2[K1 p, pair s])]   (uncurried)
     [cpe o = \p.\s. o (p s)]                 (curried)
     Correct for any optimiser; keeps types for any typed optimiser;
-    concrete when o is.  The light-walk version is the instance o = walk R. *)
+    concrete when o is.  The light-bwalk version is the instance o = walk R. *)
 From Stdlib Require Import String List Bool.
 From BigStep Require Import tree typing soundness functions fut_mix fut5_mix fut6_pe fut7_opt fut9_typed.
 From BigStep Require Import fut5_power fut11_walk fut12_power fut16_lwalk fut16_hsound2 fut17_pe fut16_power.

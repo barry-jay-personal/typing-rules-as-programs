@@ -236,18 +236,6 @@ Proof.
           f_equal; [apply IHu|apply IHw]; assumption].
 Qed.
 
-(** Every label in a value's type has a concrete name. *)
-Theorem type_names_concrete : forall v V, infer O @ v ==> Sm V -> names_concrete V.
-Proof.
-  induction v as [|u IH|u IHu w IHw]; intros V H; apply infer_inv in H; inversion H; subst;
-  first [exact I
-        | cbn; eapply IH; eassumption
-        | cbn; assumption
-        | cbn [names_concrete];
-          match goal with HL : label_pair ?a ?b = false |- _ => rewrite label_pair_of in HL;
-            destruct (label_of (Fk a b)); [discriminate|] end;
-          split; [eapply IHu|eapply IHw]; eassumption].
-Qed.
 End TypeOf.
 
 (** ** The guard pieces *)
@@ -518,12 +506,12 @@ Proof using HO.
       match goal with H1 : evaln _ (?r @ ?c) ?c', Hr : infer O @ ?r ==> Sm _,
                       Hf : infer O @ ?c ==> Sm ?F0, HG : guard_of @ _ @r ?F0 ==> 'K |- _ =>
         assert (Hc' : infer O @ c' ==> Sm F0) by (eapply Hk; [|exact H1|exact Hr|exact Hf|exact ((Update_app_g O HO) F0)]; lia);
-        eapply infer_tag; [eassumption|exact Hc'|eassumption|exact HG] end.
+        eapply infer_tag; [exact Hc'|eassumption|exact HG] end.
     + exact Hv.
     + apply infer_inv in Hv; inversion Hv as [|u0 Y HY| |]; subst.
       apply infer_stem.
       eapply Hk; [|eassumption|eassumption|exact HY|exact ((Update_app_g O HO) Y)]; lia.
-    + apply infer_inv in Hv; inversion Hv as [| |f n F D _ _ _ _|a b Y Z Hn HY HZ HL]; subst;
+    + apply infer_inv in Hv; inversion Hv as [| |f n F D _ _ _|a b Y Z Hn HY HZ HL]; subst;
         [match goal with H : tag_of _ = None |- _ => discriminate H end|].
       match goal with H1 : evaln _ (?r @ ?a) ?y', H2 : evaln _ (?r @ ?b) ?z',
                       HA : infer O @ ?a ==> Sm ?Y, HB : infer O @ ?b ==> Sm ?Z,
@@ -539,7 +527,7 @@ Proof using HO.
                     Hd : infer O @ ?d ==> Sm _ |- _ =>
       destruct (sp_inv_h _ _ _ _ _ _ Hw) as [j [[[E Hj]|[E Hj]] Hjk]];
       [ rewrite (type_of_agrees O v U Hv) in E; subst;
-        pose proof (concrete_is_self_typed O _ (code_concrete U (type_names_concrete O v U Hv))) as Hs;
+        pose proof (concrete_is_self_typed O _ (code_concrete U)) as Hs;
         pose proof (eval_deterministic _ _ Hs _ Hcv) as E1; inversion E1; subst;
         rewrite decode_code in HT; inversion HT; subst;
         eapply Hk; [|exact Hj|exact Hf|exact Hv|exact HF]; lia
@@ -552,7 +540,7 @@ Proof using HO.
       change ('wait[self_apply, (b 'C 'tagger[update_nm]) 'C bz]) with (Z (b 'C 'tagger[update_nm])) in *;
       destruct (fix_inv_h _ _ _ _ _ Hw) as [j1 [j2 [g [Hj1 [Hj2 [Hk1 Hk2]]]]]];
       assert (Hu : infer O @ fix_update b ==> Sm Update)
-        by (eapply infer_tag; [reflexivity|exact Hc0|exact HO|exact HC]);
+        by (eapply infer_tag; [exact Hc0|exact HO|exact HC]);
       assert (Hg : infer O @ g ==> Sm Update)
         by (eapply Hk; [|exact Hj1|exact Hb|exact Hu|exact HB]; lia);
       eapply Hk; [|exact Hj2|exact Hg|exact Hv|exact ((Update_app_g O HO) U)]; lia
@@ -613,15 +601,14 @@ Ltac build O := repeat first
   | (apply infer_fork; [reflexivity| | |reflexivity]) ].
 
 Theorem special_type_typed_g : forall O, O @ update_nm @r tp O ==> Sm (D_upd update_nm (tp O)) ->
-  forall T f d F, names_concrete T ->
-  infer O @ f ==> Sm F -> tp O @ F @r T ==> Sm T -> infer O @ d ==> Sm Update ->
+  forall T f d F, infer O @ f ==> Sm F -> tp O @ F @r T ==> Sm T -> infer O @ d ==> Sm Update ->
   infer O @ special_type T f d ==> Sm Update.
 Proof.
-  intros O HO T f d F HT Hf HF Hd.
-  pose proof (code_self_typed O T HT) as HiT.
+  intros O HO T f d F Hf HF Hd.
+  pose proof (code_self_typed O T) as HiT.
   assert (Hc : infer O @ 'wait3[sp_body, code T, f, d] ==> Sm ('wait3[sp_body, code T, F, 'label[update_nm]]))
     by (unfold Update in Hd; build O).
-  eapply infer_tag; [reflexivity|exact Hc|exact HO|].
+  eapply infer_tag; [exact Hc|exact HO|].
   - eapply app2; [apply guard_of_pair|]. unfold upd_guard.
     eapply or_g_r; [apply guard1_miss; discriminate|reflexivity|].
     eapply or_g_r; [apply gch_miss; discriminate|reflexivity|].
@@ -629,8 +616,7 @@ Proof.
 Qed.
 
 
-Theorem special_type_typed : forall T f d F, names_concrete T ->
-  infer O_upd @ f ==> Sm F -> tp O_upd @ F @r T ==> Sm T -> infer O_upd @ d ==> Sm Update ->
+Theorem special_type_typed : forall T f d F, infer O_upd @ f ==> Sm F -> tp O_upd @ F @r T ==> Sm T -> infer O_upd @ d ==> Sm Update ->
   infer O_upd @ special_type T f d ==> Sm Update.
 Proof. apply special_type_typed_g, O_upd_update. Qed.
 
